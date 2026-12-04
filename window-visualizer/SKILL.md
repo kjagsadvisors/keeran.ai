@@ -108,3 +108,8 @@ with a free licence (e.g. Unsplash).
   (average 14 % vs 15 %, same hits). `react` defaults are those numbers.
 - Needs Chrome, ffmpeg, python (numpy, scipy, librosa, Pillow, requests, faster-whisper for word timings,
   sounddevice to record) and `npm install` once in `launch-video/engine` (playwright-core and the fonts).
+- First run: if `../launch-video/` is missing, fetch that folder from github.com/kjagsadvisors/keeran.ai (sparse
+  clone) and put it next to this one. Check what's already installed, then ask once, in one line, "Can I install the
+  tools I need?" listing only what's missing; on yes install it all yourself (`brew install ffmpeg node`, `npm install`
+  in `launch-video/engine`, `pip3 install numpy scipy librosa pillow requests sounddevice faster-whisper`). Only Chrome
+  is theirs to install. Never send them to a download page.

@@ -16,19 +16,14 @@ a minute.
 
 ## Install
 
-This skill uses the voice recorder, mixer and renderer from the **launch-video** skill, so you need both.
+Paste this link into Claude Code and say "set up the window-visualizer skill":
 
-1. Get launch-video (free): https://keeran-ai.beehiiv.com/products/launch-video
-2. Put both folders, `window-visualizer` (this one) and `launch-video`, side by side in `~/.claude/skills/` (every
-   project) or `<your project>/.claude/skills/` (one project).
-3. Install the renderer and the Python bits once:
-   ```bash
-   cd ~/.claude/skills/launch-video/engine && npm install
-   pip3 install numpy scipy librosa pillow requests sounddevice faster-whisper
-   ```
-   Needs Google Chrome and ffmpeg (`brew install ffmpeg`).
-4. Optional keys go in `launch-video/.env` (copy `.env.example`): Fish Audio, ElevenLabs, Auphonic.
-5. In Claude Code, say "make a window visualizer video with this song" (or run `/window-visualizer`).
+`https://github.com/kjagsadvisors/keeran.ai/tree/main/window-visualizer`
+
+It uses the voice recorder, mixer and renderer from [launch-video](../launch-video) (in this same repo), so Claude
+copies both folders into `~/.claude/skills/`, checks what's missing on your Mac, and asks you once: "Can I install the
+tools I need?" Say yes and it installs them. Then say "make a window visualizer video with this song" (or run
+`/window-visualizer`).
 
 Example: `examples/starter/plan.json`. Put a song next to it as `song.m4a`, then
 `python3 ~/.claude/skills/window-visualizer/windows.py make <that folder> --voice say` for a draft in a free Mac

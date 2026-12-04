@@ -20,17 +20,13 @@ The frame-by-frame breakdown of his lesson and the research behind it are in thi
 
 ## Install
 
-It runs on the **launch-video** skill, so install both:
+Paste this link into Claude Code and say "set up the hormozi-vsl skill":
 
-1. Get launch-video (free): keeran-ai.beehiiv.com/products/launch-video
-2. Put the `hormozi-vsl` and `launch-video` folders side by side in `~/.claude/skills/`.
-3. Install the renderer and the voice tools once:
-   ```bash
-   cd ~/.claude/skills/launch-video/engine && npm install
-   pip3 install numpy scipy requests sounddevice faster-whisper
-   ```
-   You need Google Chrome and ffmpeg (`brew install ffmpeg`).
-4. In Claude Code, say "make a VSL for my offer" (or run `/hormozi-vsl`).
+`https://github.com/kjagsadvisors/keeran.ai/tree/main/hormozi-vsl`
+
+Claude copies this skill and [launch-video](../launch-video) (the engine it renders with, in this same repo) into
+`~/.claude/skills/`, checks what's missing on your Mac, and asks you once: "Can I install the tools I need?" Say yes
+and it installs them. Then say "make a VSL for my offer" (or run `/hormozi-vsl`).
 
 Start from `examples/skeleton/plan.json` to see the structure.
 

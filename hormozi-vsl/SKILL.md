@@ -20,6 +20,29 @@ Two looks, same script:
 - `hormozi-vsl-research.md`: what he teaches about VSLs, hooks, offers, proof, CTAs and testing across his other videos and books, with sources and a tag on every claim saying where it came from.
 - `examples/skeleton/plan.json`: the VSL structure as a launch-video plan, with placeholders instead of lines.
 
+## 0. First run
+
+Do this the first time, before the intake. Don't send the user anywhere to download anything.
+
+1. **The engine.** If `../launch-video/` isn't next to this folder, fetch it from the same GitHub repo this skill came
+   from and put it there:
+   ```bash
+   cd "$(dirname <this skill>)" && git clone --depth 1 --filter=blob:none --sparse https://github.com/kjagsadvisors/keeran.ai /tmp/keeran-ai \
+     && git -C /tmp/keeran-ai sparse-checkout set launch-video && cp -R /tmp/keeran-ai/launch-video . && rm -rf /tmp/keeran-ai
+   ```
+2. **Check, don't install yet.** See what's already there: `node -v` (18+), `ffmpeg -version`, Google Chrome
+   (`/Applications/Google Chrome.app`, or `CHROME=`), `python3 -c "import numpy, scipy, requests, sounddevice, faster_whisper"`,
+   and `../launch-video/engine/node_modules`.
+3. **Ask once, in one line:** "Can I install the tools I need?" and list only what's missing (e.g. "ffmpeg, the video
+   renderer's packages, and 3 Python packages"). No per-tool questions, no commands for them to run.
+4. **On yes, install it all yourself:** `brew install ffmpeg node` (whichever are missing; install Homebrew first if
+   there's none), `cd ../launch-video/engine && npm install`, `pip3 install numpy scipy requests sounddevice faster-whisper`.
+   Chrome is the one thing you can't install for them: if it's missing, ask them to install it (or point `CHROME=` at
+   another Chromium browser). Then go to the intake.
+
+Paid voices and mastering (Fish Audio, ElevenLabs, Auphonic) and the brand pull (context.dev) are optional. Only bring
+up a key when they choose that option.
+
 **Borrow the framework, not the identity.** Never use Hormozi's name, face, catchphrases, Acquisition.com branding or
 his examples in a client's video.
 
