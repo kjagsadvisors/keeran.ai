@@ -9,6 +9,7 @@
 @font-face { font-family: "Inter"; font-weight: 700; src: url(node_modules/@fontsource/inter/files/inter-latin-700-normal.woff2) format("woff2"); }
 @font-face { font-family: "Instrument Serif"; font-style: italic; font-weight: 400; src: url(node_modules/@fontsource/instrument-serif/files/instrument-serif-latin-400-italic.woff2) format("woff2"); }
 @font-face { font-family: "JetBrains Mono"; font-weight: 400; src: url(node_modules/@fontsource/jetbrains-mono/files/jetbrains-mono-latin-400-normal.woff2) format("woff2"); }
+@font-face { font-family: "Anton"; font-weight: 400; src: url(node_modules/@fontsource/anton/files/anton-latin-400-normal.woff2) format("woff2"); }
 @font-face { font-family: "JetBrains Mono"; font-weight: 600; src: url(node_modules/@fontsource/jetbrains-mono/files/jetbrains-mono-latin-600-normal.woff2) format("woff2"); }
 
 :root { --font: "Inter Tight"; --track: -0.045em; }
@@ -125,3 +126,54 @@ html, body { margin: 0; padding: 0; background: #000; overflow: hidden; }
 .l3row { display: flex; }
 .l3lab { font-weight: 500; letter-spacing: -0.02em; color: #55565c; }
 .l3ring { border-style: solid; border-radius: 50%; }
+
+/* director look (dm, search, prompt, slam, compare, comments) */
+.dm-b { font-family: "Inter", system-ui, sans-serif; font-weight: 500; letter-spacing: -0.01em; line-height: 1.25; white-space: normal; box-sizing: border-box;
+  box-shadow: 0 calc(10px * var(--s)) calc(40px * var(--s)) rgba(0,0,0,.35); }
+.dm-comp, .srch-bar { font-family: "Inter", system-ui, sans-serif; background: #1d1e22; box-sizing: border-box;
+  box-shadow: inset 0 0 0 calc(1px * var(--s)) rgba(255,255,255,.1), 0 calc(20px * var(--s)) calc(70px * var(--s)) rgba(0,0,0,.5); }
+.srch-meta { font-family: "Inter", system-ui, sans-serif; color: #8d8e95; white-space: nowrap; }
+.srch-res { font-family: "Inter", system-ui, sans-serif; line-height: 1.35; }
+.srch-res .u { color: #b9bac0; } .srch-res .t { color: #8ab4f8; font-size: 1.55em; margin-top: .15em; letter-spacing: -0.01em; }
+.srch-res .x { color: #9a9ba2; margin-top: .25em; }
+.pr-box { font-family: "Inter", system-ui, sans-serif; background: #2b2a27; box-sizing: border-box;
+  box-shadow: inset 0 0 0 calc(1px * var(--s)) rgba(255,255,255,.09), 0 calc(24px * var(--s)) calc(80px * var(--s)) rgba(0,0,0,.5); }
+.pr-chip { font-family: "Inter", system-ui, sans-serif; color: #c9c6bf; white-space: nowrap; box-shadow: inset 0 0 0 calc(1px * var(--s)) rgba(255,255,255,.14); }
+.pr-res { font-family: "Inter", system-ui, sans-serif; background: #232220; box-shadow: inset 0 0 0 calc(1px * var(--s)) rgba(255,255,255,.08), 0 calc(24px * var(--s)) calc(80px * var(--s)) rgba(0,0,0,.5); }
+.dir-screen { overflow: hidden; background: #000; box-shadow: 0 0 0 calc(1px * var(--s)) rgba(255,255,255,.12), 0 calc(40px * var(--s)) calc(140px * var(--s)) rgba(0,0,0,.6); }
+.cmp-lab { font-family: "Inter", system-ui, sans-serif; color: #a5a6ad; font-weight: 500; white-space: nowrap; }
+.slam { font-family: var(--font), "Inter Tight", sans-serif; text-transform: none; }
+.cm-phone { background: #0e0e11; box-sizing: border-box; overflow: hidden; font-family: "Inter", system-ui, sans-serif;
+  box-shadow: 0 calc(40px * var(--s)) calc(140px * var(--s)) rgba(0,0,0,.6); }
+.cm-box { background: #1c1d21; box-shadow: inset 0 0 0 calc(1px * var(--s)) rgba(255,255,255,.1); }
+/* director, part 2 */
+.dock { background: rgba(255,255,255,.22); backdrop-filter: blur(8px); box-shadow: inset 0 0 0 calc(1px * var(--s)) rgba(255,255,255,.35), 0 calc(10px * var(--s)) calc(30px * var(--s)) rgba(0,0,0,.25); }
+.dwin { overflow: hidden; background: #f4f4f5; font-family: "Inter", system-ui, sans-serif; box-shadow: 0 0 0 calc(1px * var(--s)) rgba(0,0,0,.15), 0 calc(40px * var(--s)) calc(120px * var(--s)) rgba(0,0,0,.45); }
+.dwin.dark { background: #141416; box-shadow: 0 0 0 calc(1px * var(--s)) rgba(255,255,255,.1), 0 calc(40px * var(--s)) calc(120px * var(--s)) rgba(0,0,0,.55); }
+.dwin-bar { background: #e9e9ec; } .dwin.dark .dwin-bar { background: #1d1d20; }
+.dwin-url { background: rgba(0,0,0,.07); color: #6b6b72; text-align: center; white-space: nowrap; overflow: hidden; } .dwin.dark .dwin-url { background: rgba(255,255,255,.07); color: #9a9aa2; }
+.dwin-title { color: #8a8b90; font-weight: 600; } .dwin-side { background: rgba(255,255,255,.04); }
+.dir-label { font-family: "Inter", system-ui, sans-serif; color: #d6d6db; font-weight: 600; letter-spacing: -0.01em; white-space: nowrap; }
+.dir-stamp { border-style: solid; text-transform: uppercase; line-height: 1; white-space: nowrap; letter-spacing: 0.02em; opacity: .94;
+  -webkit-mask-image: radial-gradient(circle at 30% 40%, #000 60%, rgba(0,0,0,.75) 100%); }
+.wline { font-family: var(--font), "Inter Tight", sans-serif; letter-spacing: -0.03em; text-shadow: 0 calc(4px * var(--s)) calc(30px * var(--s)) rgba(0,0,0,.45); transform-origin: 0 0; }
+.pnl { background: #161618; font-family: "Inter", system-ui, sans-serif; box-shadow: 0 0 0 calc(1px * var(--s)) rgba(255,255,255,.08), 0 calc(40px * var(--s)) calc(120px * var(--s)) rgba(0,0,0,.55); }
+.pnl-prev { overflow: hidden; background: #000; } .pnl-small { color: #8b8c93; font-weight: 700; letter-spacing: .06em; white-space: nowrap; }
+.pnl-lab { color: #e4e4e7; font-weight: 600; white-space: nowrap; } .pnl-tog { box-shadow: inset 0 0 0 calc(1px * var(--s)) #3a3b40; white-space: nowrap; }
+.pnl-bar { background: #1e1e21; box-shadow: inset 0 0 0 calc(1px * var(--s)) rgba(255,255,255,.08), 0 calc(20px * var(--s)) calc(60px * var(--s)) rgba(0,0,0,.4); font-family: "Inter", system-ui, sans-serif; }
+.chp-card { overflow: hidden; background: #0e0e10; box-shadow: 0 0 0 calc(1px * var(--s)) rgba(255,255,255,.08), 0 calc(30px * var(--s)) calc(100px * var(--s)) rgba(0,0,0,.55); }
+.chp-code { font-family: "JetBrains Mono", monospace; color: #e6e6ea; white-space: pre; } .chp-code i { font-style: normal; }
+.chp-code .k { color: #c792ea; } .chp-code .s { color: #f0a46a; } .chp-code .f { color: #82aaff; }
+.chp-glass { background: rgba(255,255,255,.72); backdrop-filter: blur(14px); box-shadow: inset 0 0 0 calc(1px * var(--s)) rgba(255,255,255,.8), 0 calc(20px * var(--s)) calc(60px * var(--s)) rgba(0,0,0,.3); font-family: "Inter", system-ui, sans-serif; }
+.wpage { overflow: hidden; background: #ffffff; font-family: "Inter", system-ui, sans-serif; box-shadow: 0 0 0 calc(1px * var(--s)) rgba(0,0,0,.12), 0 calc(40px * var(--s)) calc(120px * var(--s)) rgba(0,0,0,.35); }
+.wpage-bar { background: #ececef; } .wpage-url { background: rgba(0,0,0,.06); color: #6b6b72; text-align: center; white-space: nowrap; overflow: hidden; }
+.wdoc { background: #fbf7ee; border-radius: calc(8px * var(--s)); box-shadow: 0 calc(10px * var(--s)) calc(30px * var(--s)) rgba(0,0,0,.25); padding: .9em; box-sizing: border-box; font-family: "Inter", system-ui, sans-serif; }
+.wdoc .t { font-weight: 700; color: #333; } .wdoc .n { color: #c0392b; font-weight: 700; margin: .3em 0 .6em; }
+.wdoc .r { height: .55em; border-radius: 1em; background: #e2574c; margin: .45em 0; opacity: .8; } .wdoc .r.s { width: 60%; background: #3aa76d; }
+.dm-time { font-family: "Inter", system-ui, sans-serif; color: #8b8c93; font-weight: 700; letter-spacing: .04em; white-space: nowrap; }
+.dm-att { overflow: hidden; background: #2a2b30; box-shadow: 0 calc(10px * var(--s)) calc(40px * var(--s)) rgba(0,0,0,.35); }
+.dm-spin { border-style: solid; border-color: rgba(255,255,255,.18); border-top-color: #fff; border-radius: 50%; box-sizing: border-box; }
+.pr-under { font-family: "Inter", system-ui, sans-serif; color: #a8a6a0; white-space: nowrap; }
+.cm-pill { background: #fff; color: #111; font-family: "Inter", system-ui, sans-serif; font-weight: 600; white-space: pre; box-shadow: 0 calc(10px * var(--s)) calc(40px * var(--s)) rgba(0,0,0,.12), 0 0 0 calc(1px * var(--s)) rgba(0,0,0,.06); }
+.cm-pill .w { color: #6b6c73; }
+.cm-kb { background: #1b1b1e; } .cm-key { color: #f2f2f4; text-align: center; font-family: "Inter", system-ui, sans-serif; }

@@ -139,5 +139,5 @@ plan with the words the user said.
 |---|---|
 | `film.py` | the CLI: setup, new, words, hits, plan, still, render |
 | `engine/` | the Remotion project. `src/Film.tsx` (scenes), `src/ui.tsx` (the Claude app, gradients, cursor, whip). `film.py plan` writes `src/plan.json` and copies media into `public/p/` |
-| `engine/public/sfx/` | key clicks, clicks, whooshes, swishes, pops (synthesized, free to use) |
+| `engine/public/sfx/` | key clicks, clicks, swishes, pops (synthesized, free to use) |
 | `examples/take-one/` | the Take One launch film's film.json and screenshots (bring your own voice folder to render it) |

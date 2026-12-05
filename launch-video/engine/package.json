@@ -4,6 +4,7 @@
   "type": "module",
   "description": "Deterministic HTML motion-graphics engine for launch videos, rendered frame by frame in headless Chrome.",
   "dependencies": {
+    "@fontsource/anton": "^5.3.0",
     "@fontsource/instrument-serif": "5.1.0",
     "@fontsource/inter": "5.1.0",
     "@fontsource/inter-tight": "5.1.0",

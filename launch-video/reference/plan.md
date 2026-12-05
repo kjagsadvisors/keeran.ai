@@ -26,18 +26,18 @@
 
 | field | |
 |---|---|
-| `type` | `text` `hero` `logo` `ui` `cards` `terminal` `chips` `app` `claude` `clip` `iphone` `store` |
+| `type` | `text` `hero` `logo` `ui` `cards` `terminal` `chips` `app` `claude` `clip` `iphone` `store`; director: `world` `dm` `search` `prompt` `slam` `compare` `comments` |
 | `vo` | the line spoken in this scene, with markup. Its words drive every reveal. Omit for a silent beat (then set `dur`). |
 | `text` | what's shown, if different from `vo` (markup allowed). Words are matched to the spoken words; unmatched ones are interpolated. |
 | `say` | pronunciation for TTS only ("launch video" for `launch-video`, "skill dot M D"). |
 | `bg` | `dark` `light` `dots` (light + dot grid) `glow` (dark + centred accent glow) `glowbottom` `lightglow` (light + accent wash from the bottom) `night` `wash` `beam` (app-ad style, see phone) |
-| `out` | exit: `blur` (text default) `zoom` `slide` `fade` `cut` (ui/cards/terminal default). zoom/slide add a whoosh. |
+| `out` | exit: `blur` (text default) `zoom` `slide` `fade` `cut` (ui/cards/terminal default) `whip` (director default: smears off left, the next scene smears in). |
 | `pre` `post` | silence before / after this line (s) |
 | `gain_db` | extra voice level for this line after levelling, e.g. a pickup recorded on another mic that sounds quieter |
 | `dur` | minimum scene length (s): give UI scenes room to breathe |
 | `join` | `true`: voiced in one breath with the previous scene's line (one TTS request / one take), cut between them at the word gap |
 | `hold` | last scene only: how long the end card stays |
-| `sfx` | extra cues `[{"name": "boom", "at": 0.4, "gain": 0.6}]`. Kit: `whoosh swish riser boom pop click ding key1 key2 key3 enter` |
+| `sfx` | extra cues `[{"name": "boom", "at": 0.4, "gain": 0.6}]`. Kit: `swish riser boom pop click ding key1 key2 key3 enter` |
 
 ## Markup (in `vo`, `text`, `tagline`)
 
@@ -189,3 +189,119 @@ accent arrow tile. Each chip appears when its label is spoken (else evenly); the
 screen). Authored with `shot`, `at`, `bg`, `from`; that skill's `build.py` writes `src`. See the app-launch SKILL.md.
 `store`: the App Store end card: `icon` (default brand.mark), `name`, `tagline`, `badge` (default `assets/badge.svg`).
 
+
+## Director scenes
+
+For `"look": "director"` (see [director.md](director.md)). They work in any look, but they're built for this one.
+In this look every scene leaves with a whip pan (`out: "whip"`, default) and the next one whips in. Set `out` on a scene to override it.
+Typed text (`reply`, `query`, `text` on prompt, `keyword` on comments) is typed as it's said. Each word's letters land
+between that word's spoken start and end. A phrase the voiceover doesn't say is typed at a steady pace instead.
+
+### world
+A full-frame environment the camera pushes into, with an optional screen floating in it and the line over the top.
+
+| field | |
+|---|---|
+| `src` | the environment (image or video). Without it, the scene's `bg` shows (`glow` works well) |
+| `cam` | `push` (default), `rise` (rises out of a blur), `drift`, or keys `[{at, x, y, s, blur}]` |
+| `dof` | opening focus blur in px, pulled to sharp over 0.8 s |
+| `screen` | `{src, w (fraction of width, 0.4), x, y, rx, ry, rz, at, in, radius}`: the product, playing in a screen in the world |
+| `text`, `pos`, `size` | the caption (default the `vo`, centred); `text: false` for none; `pos` `center` `top` `bottom` |
+
+### dm
+A chat thread in 3D. Messages pop in, then a reply is typed in the composer and sent. The caption leaves as the camera pushes in on the reply.
+
+| field | |
+|---|---|
+| `messages` | `["text", {"text": "...", "me": true, "at": 1.2}]`. A message the voiceover says pops in on its words. Otherwise they're staggered over the first half |
+| `reply`, `replyAt` | typed in the composer and sent as your bubble |
+| `text` | caption over the thread |
+| `color` | your bubbles and the camera button (default the accent) |
+| `cam` | keys `[{at, x, y, rx, ry, rz, s, blur}]` (default: tilts in, then pushes onto the reply) |
+
+### search
+A search bar the camera sweeps past. The query types as it's said, then results drop in under it.
+
+| field | |
+|---|---|
+| `query`, `placeholder` | |
+| `count` | a grey line over the results (only a real number) |
+| `results` | `[{"url": "...", "title": "...", "text": "..."}]` |
+
+### prompt
+The prompt box of a dark AI chat app, close up. An optional heading types first, then the prompt, and it's sent.
+
+| field | |
+|---|---|
+| `heading` | serif line over the box, with an asterisk (`spark: false` hides it) |
+| `text`, `placeholder`, `model`, `chips` | the prompt, the empty-box text, a model label, chips under the box |
+| `result` | `{src, caption, in}`: the reply card that rises above the box after it's sent (show what a plain prompt gets) |
+| `send: false`, `sendDelay`, `color` | never send / pause before sending / the send button colour |
+
+### slam
+Huge words that whip in one line at a time.
+
+| field | |
+|---|---|
+| `lines` | `[{"text": "SAME"}, {"text": "AI,", "color": "accent"}, {"text": "different", "serif": true}, {"text": "DIRECTOR", "color": "accent"}]`. Also `align` (`left` `right` `center`, alternating by default), `size` (fraction of the height), `weight`. Or `text` with `\|` between lines |
+| `src`, `blur` | background shot, blurred and darkened (the product's own frames) |
+
+### compare
+Two results side by side. The line goes over them and the second line under them, and the picked one lights up on the second line.
+
+| field | |
+|---|---|
+| `items` | two `{src, label, in}` |
+| `text`, `under` | the two halves of the line (`vo` holds both) |
+| `pick` | which one wins: `0` or `1` (default) |
+
+### comments
+The comment-word end card: a phone's comment sheet. The keyword is typed as it's said and posts, then the brand replies.
+
+| field | |
+|---|---|
+| `keyword` | the comment word |
+| `text` | the line beside the phone (default the `vo`), e.g. `Comment [LAUNCH]\|and I'll send it to you.` |
+| `reply`, `handle` | the brand's reply (default "Sent. Check your DMs.") and the commenter's name (default "you"). The brand row uses `brand.handle` or `brand.name` |
+
+### Director transitions and overlays (any scene)
+
+| field | |
+|---|---|
+| `dir` | whip direction for this scene's exit: `left` (default), `right`, `up`, `down` |
+| `portal` | `[x, y, w, h]` (fractions of the frame): exit by **diving** into that rect (a screen, a phone, an image) until it fills the frame. The next scene lands out of a zoom. Implies `out: "dive"` |
+| `from` | `[x, y, w, h]`: the scene opens on that rect of itself and **pulls back** to the full frame (`fromAt`, `fromDur` 0.85 s). Use it after a dive: dive into a screen, open on the same screen in the next shot, pull back to show where it is |
+| `label` | a small section label top-left ("Code", "Captions") |
+| `note` | a small caption top-left with the asterisk, revealed as it's said (it must be in the `vo`) |
+| `stamp` | `"SLOP"` or `{text, word \| at, color, rot, x, y, size}`: a rubber stamp slams on (with a boom) |
+| `wall` | wallpaper for `world`, `desktop`, `reply`, `watch`: `swirl` `dunes` `aurora` `spotlight` (a lit pedestal in a dark room) or an image/video path |
+
+### world (more)
+| field | |
+|---|---|
+| `lines` | words **placed in the world**: `[{"text": "started as", "x": 0.06, "y": 0.4, "rx": 58, "rz": -4, "size": 56, "color": "accent"}]` (x, y = offset from the centre as fractions; rx 50–65 lays them on a floor or desk). They move with the shot and reveal as they're said; no flat caption then |
+| `props` | images on keyframes: `[{"src": "assets/doc.png", "w": 0.11, "keys": [{"at": 0.9, "x": 0.3, "y": -0.9, "r": -30}, {"at": 1.3, "x": 0.3, "y": 0.06, "r": 8, "ease": "in3"}], "burst": {"at": 1.3, "colors": [...]}, "sparkle": true}]`: an object dropping in, a mascot walking past, a file flying in. Transparent PNGs: `node engine/shoot.mjs file:///…/prop.html assets/prop.png --transparent` |
+
+### desktop
+Wallpaper, a Dock of plain tiles, app windows floating in 3D. `windows: [{src, w, x, y, z, ry, rz, chrome: "app" | "browser" | "none", title, url, dark, in, at}]`,
+`push: {win, rect: [x, y, w, h] of that window, at, fill}` (the camera flies into that part of the window), `text`/`pos` caption, `cam` keys.
+
+### reply
+An agent app window on a wallpaper. `intro` line, then `text` streams in (on its words when said), and a `thinking` line pulses with the asterisk under it. The camera ends pushed into the text.
+
+### panel
+The product's own UI acted out on the words: `src` preview, `title` + `checks` (each ticks when it's said), `bring` + `slider {label, right, from, to, word | at}` (the cursor drags it), `toggle {options, pick, word | at}` (the cursor clicks it), `prompt` typed and sent, then `caption` shows on the preview (bold once the toggle is clicked).
+
+### chapters
+A fast feature montage, one card each with a section label: `items: [{label, src | word | glass {text} | code {kicker, title, lines}, text (typed in condensed caps over it), textColor, fx: "shatter" | "wipe" | "blur", dur}]`. Cards change with a glass shatter, a wipe or a blur (they cycle by default). Give the scene `dur` ≈ 0.9 s per card.
+
+### watch
+A video page in a browser on a wallpaper: `src` playing in the player, `title`, `channel`, `subs`, `items` (sidebar thumbnails). The camera pushes in under the player and `line` types into the field as it's said, then the `doc {title, sub}` file card pops in.
+
+### More on dm, prompt, search, slam, compare, comments
+- dm: `time` ("SUN 19:12" line over the thread), `avatar: false`, `style: "imessage"` (blue bubbles, no camera button), `attach {src, at, load}` (an image sent after the reply: a spinner, then the image; dive into it with `portal`).
+- prompt: `style: "desktop"` (the flat desktop composer with `under` dropdowns), `spinner: true` + `load` (the result card loads first).
+- search: `nav` (left column), `logo` (an image beside the bar).
+- slam: `font: "condensed"` (Anton), `collage: [srcs]` (a tilted wall of the product's own shots behind the words).
+- compare: `frame: "app"` (each result in an app window).
+- comments: `light: true` + `bg: "light"` (white end card: a pill types `lead` + the keyword, `promise` under it), `thread [{user, text}]` (real comments; otherwise grey placeholder rows), `keyboard` (on by default with `light`).

@@ -51,4 +51,4 @@ python3 film.py render films/my-product --both # out/<title>-16x9.mp4 and -9x16.
 ## Music
 
 The opener cuts on your track's first hit (`python3 film.py hits track.m4a` finds them). Use music you have the rights
-to. None is included, and the film works without it: the clicks, keys and whooshes are synthesized and free to use.
+to. None is included, and the film works without it: the clicks and keys are synthesized and free to use.

@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // Screenshot real product pages for ui / cards scenes, crisp (2x) and at a chosen size.
 //
-//   node shoot.mjs <url> <out.png> [--w 1440] [--h 900] [--scale 2] [--full] [--scroll 600] [--wait 1500] [--hide ".cookie,.banner"]
+//   node shoot.mjs <url> <out.png> [--w 1440] [--h 900] [--scale 2] [--full] [--scroll 600] [--wait 1500] [--hide ".cookie,.banner"] [--transparent]
 import { chromium } from "playwright-core";
 import fs from "node:fs";
 
@@ -18,6 +18,6 @@ await page.waitForTimeout(Number(opt("wait", 1500)));
 const hide = opt("hide");
 if (hide) await page.addStyleTag({ content: `${hide} { display: none !important; }` });
 if (opt("scroll")) { await page.evaluate((y) => window.scrollTo(0, y), Number(opt("scroll"))); await page.waitForTimeout(600); }
-await page.screenshot({ path: out, fullPage: argv.includes("--full") });
+await page.screenshot({ path: out, fullPage: argv.includes("--full"), omitBackground: argv.includes("--transparent") });   // --transparent: keep the page's transparency (props for the director look)
 console.log("shot", out);
 await browser.close();

@@ -1,0 +1,220 @@
+{
+ "name": "director-demo",
+ "format": "16:9",
+ "look": "director",
+ "brand": {
+  "name": "launch-video",
+  "handle": "keeran.ai"
+ },
+ "theme": {
+  "accent": "#FF5A36",
+  "grain": 0.06
+ },
+ "music": false,
+ "scenes": [
+  {
+   "type": "world",
+   "cam": [
+    {
+     "at": 0,
+     "s": 1
+    },
+    {
+     "at": 9,
+     "s": 1
+    }
+   ],
+   "lines": [
+    {
+     "text": "I didn't open",
+     "x": -0.16,
+     "y": -0.37,
+     "size": 84,
+     "weight": 700,
+     "ry": 8
+    },
+    {
+     "text": "an editor once",
+     "x": 0.15,
+     "y": -0.27,
+     "size": 84,
+     "weight": 700,
+     "ry": -6
+    },
+    {
+     "text": "for this 35-second video.",
+     "x": -0.2,
+     "y": -0.17,
+     "size": 66,
+     "weight": 700,
+     "color": "accent"
+    }
+   ],
+   "portal": [
+    0.381,
+    0.41,
+    0.19,
+    0.261
+   ],
+   "vo": "I didn't open an editor once for this 35-second video.",
+   "src": "assets/opener.mp4"
+  },
+  {
+   "type": "desktop",
+   "wall": "swirl",
+   "from": [
+    0.2,
+    0.25,
+    0.6,
+    0.45
+   ],
+   "dir": "down",
+   "windows": [
+    {
+     "src": "assets/terminal.png",
+     "w": 0.6,
+     "chrome": "app",
+     "title": "Claude Code"
+    }
+   ],
+   "text": "It's called launch video.",
+   "pos": "top",
+   "vo": "It's a free Claude skill I built. It's called launch video."
+  },
+  {
+   "type": "prompt",
+   "heading": "What did you build?",
+   "text": "a launch video for keeran.ai",
+   "model": "Opus 5.5",
+   "chips": [
+    "Write",
+    "Learn",
+    "Code",
+    "Life stuff"
+   ],
+   "vo": "You tell Claude what you made, and paste your website."
+  },
+  {
+   "type": "search",
+   "query": "keeran.ai",
+   "nav": [
+    "All",
+    "Videos",
+    "News"
+   ],
+   "results": [
+    {
+     "url": "keeran.ai",
+     "title": "keeran.ai",
+     "text": "Logo, colors and fonts, pulled from the site."
+    }
+   ],
+   "dir": "up",
+   "vo": "It pulls your logo, colors and fonts straight off the site."
+  },
+  {
+   "type": "reply",
+   "wall": "swirl",
+   "title": "launch-video",
+   "note": "It writes the script,",
+   "intro": "Here's the script for your launch video:",
+   "text": "I didn't open an editor once for this 40-second video.",
+   "thinking": "Writing\u2026",
+   "vo": "Then it writes the script, scene by scene."
+  },
+  {
+   "type": "panel",
+   "src": "assets/opener.mp4",
+   "in": 0.5,
+   "title": "VOICE",
+   "checks": [
+    "Yourself",
+    "ElevenLabs",
+    "Fish Audio"
+   ],
+   "caption": "Recorded in my own voice.",
+   "portal": [
+    0.08,
+    0.15,
+    0.55,
+    0.5
+   ],
+   "vo": "You can record it yourself, or use an ElevenLabs or Fish Audio voice.",
+   "bring": ""
+  },
+  {
+   "type": "chapters",
+   "dir": "right",
+   "items": [
+    {
+     "label": "Code",
+     "code": {
+      "kicker": "every scene is",
+      "title": "CODE.",
+      "lines": [
+       "const frame = (t) => {",
+       "scene.camera.push(t)",
+       "words.land(\"on the voice\")",
+       "return render()"
+      ]
+     }
+    },
+    {
+     "label": "Captions",
+     "word": "on the word"
+    },
+    {
+     "label": "Voice",
+     "glass": {
+      "text": "your own voice"
+     }
+    },
+    {
+     "label": "Scenes",
+     "src": "assets/opener-still.png",
+     "text": "EVERY SCENE.",
+     "textColor": "#fff"
+    }
+   ],
+   "vo": "Every scene is animated in code, and each word lands when it's said.",
+   "dur": 3.8
+  },
+  {
+   "type": "slam",
+   "font": "condensed",
+   "collage": [
+    "assets/opener-still.png",
+    "assets/terminal.png",
+    "assets/opener-still2.png",
+    "assets/terminal.png"
+   ],
+   "lines": [
+    {
+     "text": "I STILL"
+    },
+    {
+     "text": "FIX",
+     "color": "accent"
+    },
+    {
+     "text": "the",
+     "serif": true
+    },
+    {
+     "text": "SCRIPT.",
+     "color": "accent"
+    }
+   ],
+   "vo": "Honestly, the one thing I still fix by hand is the script."
+  },
+  {
+   "type": "comments",
+   "bg": "light",
+   "light": true,
+   "keyword": "LAUNCH",
+   "lead": "Comment",
+   "promise": "and I'll send it to you.",
+   "vo": "Comment LAUNCH and I'll send it to you."
+  }
+ ]
+}

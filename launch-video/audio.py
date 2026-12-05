@@ -81,11 +81,6 @@ def write_wav(path, x):
 
 
 # ---------- sfx kit ----------
-def whoosh(d=0.5, f0=300, f1=5000):
-    n = int(d * SR)
-    return stereo(norm(swept(d, f0, f1) * env(n, 0.6) + 0.4 * swept(d, f0 / 2, f1 / 3) * env(n, 0.55, 2.6), -4), -0.6, 0.6)
-
-
 def swish(d=0.2):
     return stereo(norm(swept(d, 2500, 9000, 0.9, 14) * env(int(d * SR), 0.35), -6), 0.4, -0.4)
 
@@ -132,7 +127,7 @@ def key(f=3200, body=180, d=0.045):
     return stereo(norm(x, -8))
 
 
-KIT = {"whoosh": whoosh, "swish": swish, "riser": riser, "boom": boom, "pop": pop, "click": click, "ding": ding,
+KIT = {"swish": swish, "riser": riser, "boom": boom, "pop": pop, "click": click, "ding": ding,
        "key1": lambda: key(3200, 180), "key2": lambda: key(2700, 160), "key3": lambda: key(3800, 210),
        "enter": lambda: key(2200, 120, 0.09)}
 
@@ -148,6 +143,8 @@ def build_kit(force=False):
 def load_sfx(name, cache={}):
     if name not in cache:
         p = os.path.join(SFX_DIR, name + ".wav")
+        if name == "whoosh":   # removed from the kit on purpose: never play it
+            cache[name] = None; return None
         if not os.path.exists(p):
             if name in KIT:
                 build_kit()

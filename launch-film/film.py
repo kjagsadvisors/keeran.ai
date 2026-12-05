@@ -332,7 +332,6 @@ def cmd_plan(a, quiet=False):
             out["tail"] = out["end"]
         elif kind == "end" and "line" not in b:
             out.update({"at": t, "end": t + 4.2, "inAt": t, "tail": t + 4.2, "cta": False})
-            sfx.append({"src": "sfx/whoosh.wav", "at": t - 0.1, "db": -12})
         else:
             n = b.get("line")
             if n not in lines:
@@ -351,7 +350,6 @@ def cmd_plan(a, quiet=False):
                 card = t
                 t = card + 0.7
                 out.update({"inAt": card, "cta": True})
-                sfx.append({"src": "sfx/whoosh.wav", "at": card - 0.1, "db": -12})
             at = t
             clip = {"src": ln["file"], "at": at, "from": seg_from, "dur": dur}
             if seg_from > 0:
@@ -384,7 +382,6 @@ def cmd_plan(a, quiet=False):
                                "labels": b.get("waveLabels", ["Raw", "Cleaned"])}
             if kind == "list":
                 out["onAt"] = at + (seg_words[find_phrase(seg_words, b["on"])]["s"] if b.get("on") else dur)
-                sfx.append({"src": "sfx/whoosh.wav", "at": at - 0.1, "db": -16})
             if kind == "chat":
                 k0 = find_phrase(seg_words, b["typeFrom"]) if b.get("typeFrom") else 0
                 out["typed"] = [{"w": w["w"], "at": round(at + w["s"], 3)} for w in seg_words[k0:]]
@@ -422,8 +419,7 @@ def cmd_plan(a, quiet=False):
         for i, ch in enumerate(claude["prompt"]):
             if ch != " ":
                 sfx.append({"src": f"sfx/key{1 + i % 3}.wav", "at": round(T["typeStart"] + i / CPS, 3), "db": -16})
-        sfx += [{"src": "sfx/click.wav", "at": T["send"], "db": -6}, {"src": "sfx/click.wav", "at": T["open"], "db": -6},
-                {"src": "sfx/whoosh.wav", "at": T["open"] + 0.05, "db": -14}]
+        sfx += [{"src": "sfx/click.wav", "at": T["send"], "db": -6}, {"src": "sfx/click.wav", "at": T["open"], "db": -6}]
 
     music = None
     if cfg.get("music") and cfg["music"].get("file"):

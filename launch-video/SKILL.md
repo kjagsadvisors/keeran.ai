@@ -1,6 +1,6 @@
 ---
 name: launch-video
-description: Make a product launch video, animated in code and rendered to MP4, in one of two styles. Kinetic (default): the SaaS launch video (words appear with the voiceover, keyword pills, counters, glowing logo reveal, product UI with camera moves, cursor, notification toasts). App ad: the 3D product ad for a mobile app (a real screen recording inside a 3D iPhone the camera flies around, short text cards on the beat, light-beam words, sparkles, wordmark end card). Includes a voiceover module (record your own voice, or Fish Audio / ElevenLabs voices) and a brand pull from a website (context.dev). Use when someone wants a launch video, app launch video, product video, promo, demo ad, SaaS ad, spec ad, feature announcement, "a video like this launch video", or a Remotion/After-Effects-style motion graphic for X, LinkedIn, YouTube, Reels or TikTok.
+description: Make a product launch video, animated in code and rendered to MP4, in one of three styles. Kinetic (default): the SaaS launch video (words appear with the voiceover, keyword pills, counters, glowing logo reveal, product UI with camera moves, cursor, notification toasts). App ad: the 3D product ad for a mobile app (a real screen recording inside a 3D iPhone the camera flies around, short text cards on the beat, light-beam words, sparkles, wordmark end card). Director: the cinematic 16:9 story reel (UI floating in a 3D camera: DMs, a search bar, the prompt box typing exactly what's said, full-frame environments, a huge type slam, a side-by-side, whip-pan cuts, a comment-word phone end card). Includes a voiceover module (record your own voice, or Fish Audio / ElevenLabs voices) and a brand pull from a website (context.dev). Use when someone wants a launch video, app launch video, product video, promo, demo ad, SaaS ad, spec ad, feature announcement, "a video like this launch video", or a Remotion/After-Effects-style motion graphic for X, LinkedIn, YouTube, Reels or TikTok.
 ---
 
 # Launch videos
@@ -25,7 +25,8 @@ cd <skill>/engine && npm install          # playwright-core + fonts (Inter Tight
 pip3 install numpy scipy requests sounddevice faster-whisper   # sounddevice records; faster-whisper gives exact word timings
 ```
 Chrome is the one thing to ask them to install themselves. Keys (Fish Audio, ElevenLabs, Auphonic, context.dev) are
-optional: only ask for one when they pick that option.
+optional: only ask for one when they pick that option. Blender (`brew install --cask blender`) is only needed for the
+director look's 3D worlds.
 
 ## 1. Brief: ask once, in one message
 
@@ -38,7 +39,8 @@ optional: only ask for one when they pick that option.
 6. **Voice:** A) record it yourself  B) a Fish Audio voice  C) an ElevenLabs voice. (A free macOS voice is used
    for the timing draft either way.)
 7. **Style:** A) kinetic (default: voiced, kinetic type over product UI) B) app ad (a phone app: 3D iPhone shots of a
-   screen recording, short text cards on the beat, mostly music; see "App ad style" below).
+   screen recording, short text cards on the beat, mostly music; see "App ad style" below) C) director (a cinematic
+   story reel in 16:9: UI floating in a 3D camera, typing that is the caption, whip cuts; see "Director style" below).
 
 Copy their assets into `launches/<name>/assets/`.
 
@@ -66,6 +68,31 @@ shots ~1.3–1.8 s, alternating, cuts on the beat.
 Example: [examples/app-ad/plan.json](examples/app-ad/plan.json) (the 8AM WORLD spec ad; it needs a screen recording
 at `assets/app.mp4`).
 
+### Director style (cinematic 3D, voiced, 16:9)
+
+Measured from a 47 s launch reel that went around X in December 2026: [reference/director.md](reference/director.md).
+The UI floats in a moving 3D camera: a DM thread, a search bar, the prompt box, a phone's comments. When the voice
+says a reply, a search or a prompt, it types into that field as it's said. Big white lines sit over full-frame
+environments, the thesis slams in huge, two results sit side by side, and every cut is a whip pan.
+
+1. Set `"look": "director"` and `"format": "16:9"`. Whip cuts and the near-black background come with it.
+2. Script it as a story, not a feature list (beat table in director.md): the question people keep asking, why it's
+   the wrong question, the lazy way and its bland result, what's missing, the product, the thesis, how it works (about
+   1 s a beat), the side-by-side, "this video was made with it", the comment word. Only true claims: DMs, search
+   results and counts are the user's real ones or plainly illustrative, never invented proof.
+3. Scenes: `world` (environment, words placed in it, props that drop or fly in with a burst, a `screen`), `desktop`
+   (wallpaper, Dock, app windows), `dm` (`messages`, `reply`, `attach`, `style: "imessage"`), `search`, `prompt`
+   (`style: "desktop"`, `result`, `spinner`), `reply` (an agent streaming its answer), `slam` (condensed, over a
+   `collage`), `chapters` (feature montage with glass shatter), `compare`, `watch` (video page, line typed under the
+   player), `panel` (the product UI acted out on the words), `comments` (light end card with a keyboard).
+   Link the shots the way the reference does: `portal` dives into a screen, phone or image, and the next scene's `from`
+   opens on that screen and pulls back; `dir` sets the whip direction; `label`, `note` and `stamp` go on any scene.
+   Fields: [reference/plan.md](reference/plan.md#director-scenes). Shot list: [reference/director.md](reference/director.md).
+   `ui` with `cam: "tilt"` and `cards` with `layout: "coverflow"` fit this look too.
+4. Environments need real footage or renders from the user (a desk, a city window, a product render). Without any,
+   use `bg: "glow"` with the product in a `screen`. Generating them spends their credits: ask first.
+Example: [examples/director/plan.json](examples/director/plan.json).
+
 ### Brand from a link (context.dev)
 
 When they give a website, pull its brand instead of asking for colours and a logo:
@@ -73,6 +100,10 @@ When they give a website, pull its brand instead of asking for colours and a log
 ```bash
 python3 <skill>/brand.py launches/<name> stripe.com        # logo + icon, colours, font files, homepage screenshot -> plan.json theme
 ```
+- No context.dev account yet: send them to **https://link.context.dev/keeran-jagadesan** to sign up, and give them the
+  code **KEERAN25OFF** for a discount on a paid plan. Always use this link, never the bare context.dev address, and say
+  that it's a referral link. The free plan is enough: one brand pull is about 21 credits. Then they copy their API key
+  from the dashboard into `<skill>/.env` as `CONTEXT_DEV_API_KEY=...`, or connect the context.dev MCP.
 - With `CONTEXT_DEV_API_KEY` set (env or `<skill>/.env`), it calls context.dev itself (~21 credits a site, cached in `assets/brand/`).
 - With no key but the **context.dev MCP connected**, call its `brand-retrieve-unified` (`{"type": "by_domain", "domain": ...}`)
   and `web-styleguide` (`domain`) tools, save the responses as `assets/brand/brand.json` `{"domain", "brand"}` and
@@ -132,7 +163,7 @@ colours, motion, pacing): [reference/style.md](reference/style.md). Working exam
 Scene types: `text` (kinetic line), `hero` (huge glowing word), `logo` (orb/mark + name + tagline), `ui`
 (screenshot or screen recording in a window: camera, cursor + clicks, focus lift, typing, toasts, scroll),
 `cards` (floating screenshots), `terminal` (typed commands + output), `chips` (flow: 2.7K Clicks → 6.5% → 129 Leads),
-`tags` (a line with floating chips around it), `app` (the terminal beat in the light Claude Code desktop look), `layers` (3D exploded view: a screenshot tips back and its logo,
+`tags` (a line with floating chips around it), `app` (the terminal beat in the light Claude Code desktop look), `world` `dm` `search` `prompt` `slam` `compare` `comments` (the director style, above), `layers` (3D exploded view: a screenshot tips back and its logo,
 colours and font rise off it). For depth: `cam: "tilt"` on ui/terminal, `layout: "coverflow"` on cards.
 Markup in `vo`/`text`: `[pill]`, `*accent*`, `_serif italic_`, `{from..to}` counter, `@brand`, `|` line break.
 
@@ -191,7 +222,7 @@ node <skill>/engine/render.mjs launches/<name> --draft  # half size, 15 fps
 ```
 Music: the default is a synthesized, license-free bed whose beat drops on the first hero/logo scene and thins out on
 the last scene. For a real track: `"music": {"file": "assets/track.mp3", "start": 12.0, "gain": 0.35}` (it must be
-licensed for ads). `"music": false` for voice + SFX only. SFX (pops on pills, keys on typing, clicks, dings, whooshes,
+licensed for ads). `"music": false` for voice + SFX only. SFX (pops on pills, keys on typing, clicks, dings,
 riser + boom into the reveal) come from the scenes automatically; add more with a scene's `"sfx": [{"name": "boom", "at": 0.4}]`.
 
 Check the render before delivering: pull frames around every scene change

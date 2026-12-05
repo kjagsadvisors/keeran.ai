@@ -1681,7 +1681,7 @@
         if (stars) stars(lt, enter * (1 - exitK));
         if (tb) tb.update(lt, times, exitK);
       },
-      cues() { const cc = [{ t: 0.02, name: "whoosh", gain: 0.35 }]; if (tb) cc.push(...tb.cues(times)); return cc; },
+      cues() { const cc = []; if (tb) cc.push(...tb.cues(times)); return cc; },
       videos: media.video ? [{ v: media.video, clipIn: sc.in || 0, speed: sc.speed || 1 }] : [],
     };
   };
@@ -1823,7 +1823,7 @@
         if (tb) tb.update(lt, times, exitK);
       },
       cues() {
-        const c = [{ t: 0.05, name: "swish", gain: 0.3 }, { t: tipAt + 0.1, name: "whoosh", gain: 0.25 }];
+        const c = [{ t: 0.05, name: "swish", gain: 0.3 }];
         for (const it of items) c.push({ t: it.at, name: "pop", gain: 0.4 }, { t: it.at + 0.05, name: "swish", gain: 0.2 });
         if (tb) c.push(...tb.cues(times));
         return c;
@@ -1833,6 +1833,1011 @@
 
   // ---------- media ----------
   const mediaCache = {};
+  // ---------- director look ----------
+  // The cinematic 3D launch reel (reference/director.md): real UI floats in a moving 3D camera (DMs, a search bar, the
+  // prompt box, a phone's comments), environments fill the frame, words slam in huge, two results sit side by side,
+  // and every cut is a whip pan. Typed text is typed as it's said: each word's letters land between that word's
+  // spoken start and end, so the voice and the keyboard never disagree.
+  let fxId = 0;
+  function hblur(parent) {   // a directional (motion) blur: CSS blur() is round, a whip pan smears sideways
+    const id = "hb" + (++fxId);
+    const box = el("div", "", parent); box.style.cssText = "position:absolute;width:0;height:0;overflow:hidden";
+    box.innerHTML = `<svg width="0" height="0"><filter id="${id}" x="-60%" y="-20%" width="220%" height="140%" color-interpolation-filters="sRGB"><feGaussianBlur stdDeviation="0 0"/></filter></svg>`;
+    const g = box.querySelector("feGaussianBlur");
+    return (e, bx, by = 0) => {
+      bx *= blurK; by *= blurK;
+      if (bx < 0.3 && by < 0.3) { e.style.filter = "none"; return; }
+      g.setAttribute("stdDeviation", `${bx.toFixed(1)} ${by.toFixed(1)}`);
+      e.style.filter = `url(#${id})`;
+    };
+  }
+  function voIndex(sc, ctx) {   // the scene's spoken tokens and times; part() finds a phrase in them, in order
+    const toks = spoken(sc.vo || ""), a = toks.map(norm), times = ctx.times(toks);
+    let from = 0;
+    return {
+      part(str, fallback = 0.15, cps = 16) {
+        const p = String(str || "").split(/\s+/).filter(Boolean), pn = p.map(norm);
+        for (let i = from; pn.length && i <= a.length - pn.length; i++) {
+          let ok = true;
+          for (let k = 0; k < pn.length; k++) if (pn[k] && a[i + k] !== pn[k]) { ok = false; break; }
+          if (ok) { from = i + pn.length; return { words: p, times: times.slice(i, i + p.length), said: true }; }
+        }
+        let t = fallback;   // not in the voiceover: typed at a steady pace from `fallback`
+        return { words: p, said: false, times: p.map((w) => { const s = t, e = t + Math.max(0.12, w.length / cps); t = e + 0.05; return { s, e }; }) };
+      },
+    };
+  }
+  const pStart = (pt) => (pt && pt.times.length ? pt.times[0].s : 0);
+  const pEnd = (pt) => (pt && pt.times.length ? pt.times[pt.times.length - 1].e : 0);
+  const typedAt = (pt, lt) => {
+    let out = "";
+    for (let k = 0; k < pt.words.length; k++) {
+      const tm = pt.times[k]; if (!tm || lt < tm.s) break;
+      const w = pt.words[k], n = Math.ceil(w.length * clamp((lt - tm.s) / Math.max(0.1, tm.e - tm.s)));
+      out += (k ? " " : "") + w.slice(0, n);
+      if (n < w.length) break;
+    }
+    return out;
+  };
+  const typeCues = (pt) => (pt ? pt.times.flatMap((tm, k) => pt.words[k].split("").map((_, ci) => ({ t: tm.s + (ci / pt.words[k].length) * (tm.e - tm.s), name: "key" + (1 + ((k + ci) % 3)), gain: 0.16 }))) : []);
+  function dirCaption(ctx, str, o = {}) {   // big white words over the shot, revealed as they're said
+    const portrait = H > W;
+    const region = o.region || (o.pos === "bottom" ? { x: W * 0.06, y: H * 0.74, w: W * 0.88, h: H * 0.2 }
+      : o.pos === "center" ? { x: W * 0.07, y: 0, w: W * 0.86, h: H }
+      : o.pos === "left" ? { x: W * 0.07, y: 0, w: W * (portrait ? 0.86 : 0.44), h: H }
+      : { x: W * 0.06, y: H * (portrait ? 0.07 : 0.05), w: W * 0.88, h: H * 0.22 });
+    const tb = TextBlock(ctx.root, str, { size: o.size || "xl", color: o.color || "#fff", align: o.align || (o.pos === "left" ? "left" : "center"),
+      vpos: o.pos === "bottom" ? "bottom" : o.pos === "center" || o.pos === "left" ? "center" : "top", region, weight: o.weight || 600, mode: o.mode });
+    tb.root.style.zIndex = 20;
+    tb.root.style.textShadow = `0 ${4 * S}px ${40 * S}px rgba(0,0,0,.5)`;
+    return tb;
+  }
+  function dirCam(ctx, persp) {
+    const view = el("div", "layer", ctx.root);
+    view.style.perspective = (persp || 1700) * S + "px";
+    return { view, world: el("div", "l3", view) };
+  }
+  const camTf = (k) => `translate(${(W / 2 + (k.x || 0) * W).toFixed(1)}px, ${(H / 2 + (k.y || 0) * H).toFixed(1)}px) rotateX(${(k.rx || 0).toFixed(3)}deg) rotateY(${(k.ry || 0).toFixed(3)}deg) rotateZ(${(k.rz || 0).toFixed(3)}deg) scale(${(k.s ?? 1).toFixed(4)})`;
+  const CAM = ["x", "y", "rx", "ry", "rz", "s", "blur"];
+  const caretEl = (parent, h) => { const c = el("div", "abs", parent); Object.assign(c.style, { width: Math.max(2, 2.6 * S) + "px", height: h + "px", background: "#fff", borderRadius: "2px" }); return c; };
+  const ICON = {
+    search: `<svg viewBox="0 0 24 24" width="100%" height="100%"><circle cx="10.5" cy="10.5" r="6.5" fill="none" stroke="currentColor" stroke-width="2.2"/><path d="M15.5 15.5 21 21" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg>`,
+    camera: `<svg viewBox="0 0 24 24" width="100%" height="100%"><path fill="none" stroke="#fff" stroke-width="2" stroke-linejoin="round" d="M4 8h3l2-2.5h6L17 8h3v11H4z"/><circle cx="12" cy="13" r="3.4" fill="none" stroke="#fff" stroke-width="2"/></svg>`,
+    mic: `<svg viewBox="0 0 24 24" width="100%" height="100%"><rect x="9" y="3" width="6" height="11" rx="3" fill="none" stroke="currentColor" stroke-width="2"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>`,
+    image: `<svg viewBox="0 0 24 24" width="100%" height="100%"><rect x="3.5" y="4.5" width="17" height="15" rx="3" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="9" cy="10" r="1.8" fill="currentColor"/><path d="m4.5 18 5-5 4 4 2.5-2.5 4 4" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>`,
+    plus: `<svg viewBox="0 0 24 24" width="100%" height="100%"><path d="M12 5v14M5 12h14" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>`,
+    sliders: `<svg viewBox="0 0 24 24" width="100%" height="100%"><path d="M4 7h10M18 7h2M4 17h4M12 17h8" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><circle cx="16" cy="7" r="2.2" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="10" cy="17" r="2.2" fill="none" stroke="currentColor" stroke-width="2"/></svg>`,
+    up: `<svg viewBox="0 0 24 24" width="100%" height="100%"><path d="M12 19V6M6.5 11.5 12 6l5.5 5.5" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>`,
+    spark: `<svg viewBox="0 0 24 24" width="100%" height="100%"><g stroke="#D97757" stroke-width="2.6" stroke-linecap="round"><path d="M12 2.5v19M2.5 12h19M5.3 5.3l13.4 13.4M18.7 5.3 5.3 18.7"/></g></svg>`,
+    heart: `<svg viewBox="0 0 24 24" width="100%" height="100%"><path d="M12 20s-7.5-4.6-7.5-10A4.3 4.3 0 0 1 12 7.3 4.3 4.3 0 0 1 19.5 10c0 5.4-7.5 10-7.5 10z" fill="none" stroke="currentColor" stroke-width="1.8"/></svg>`,
+  };
+  const icon = (parent, name, size, color, x, y) => { const d = el("div", "abs", parent, ICON[name]); Object.assign(d.style, { width: size + "px", height: size + "px", color, transform: `translate(${x}px, ${y}px)` }); return d; };
+
+  // world: a full-frame environment (a 3D render, a generated shot, real footage) the camera pushes into, with an
+  // optional screen floating in it and the line over the top.
+  // fields: src, in, speed, cam ("push" | "rise" | "drift" | keys), dof (opening focus blur, px), screen {src, w, x, y, rx, ry, rz, at, in},
+  //         text (false = no caption), pos ("center" | "top" | "bottom"), size
+  B.world = (ctx) => {
+    const sc = ctx.sc, d = ctx.dur, vids = [];
+    let bgm = null;
+    if (sc.src) {
+      const media = ctx.media(sc.src); bgm = media.make(ctx.root);
+      Object.assign(bgm.style, { position: "absolute", left: 0, top: 0, width: W + "px", height: H + "px", objectFit: "cover", transformOrigin: "50% 50%" });
+      if (media.video) vids.push({ v: media.video, clipIn: sc.in || 0, speed: sc.speed || 1 });
+    }
+    if (!sc.src && sc.wall) wallpaper(ctx.root, sc.wall, ctx);
+    const vig = el("div", "layer", ctx.root);
+    vig.style.background = "radial-gradient(ellipse 85% 75% at 50% 45%, transparent 45%, rgba(0,0,0,.5) 100%)";
+    let scr = null;
+    if (sc.screen && sc.screen.src) {
+      const o = sc.screen, { view, world } = dirCam(ctx, 1800), media = ctx.media(o.src);
+      const w = W * (o.w || 0.4), h = w * (media.h / media.w);
+      const box = el("div", "l3 dir-screen", world);
+      Object.assign(box.style, { width: w + "px", height: h + "px", borderRadius: (o.radius ?? 14) * S + "px", transform: `translate3d(${-w / 2}px, ${-h / 2}px, 0)` });
+      const m = media.make(box); Object.assign(m.style, { width: "100%", height: "100%", objectFit: "cover", display: "block" });
+      if (media.video) vids.push({ v: media.video, clipIn: o.in || 0, speed: o.speed || 1 });
+      scr = { o, view, world };
+    }
+    // words placed in the world: each phrase at its own spot and angle, moving with the shot
+    const wl = el("div", "layer", ctx.root); wl.style.perspective = 1400 * S + "px"; wl.style.zIndex = 15;
+    const ww = el("div", "l3", wl);
+    const placed = (sc.lines || []).map((o) => {
+      const e = el("div", "l3 wline", ww), words = spoken(o.text);
+      Object.assign(e.style, { fontSize: (o.size || 70) * S + "px", fontWeight: o.weight || 600, color: o.color === "accent" ? theme.accent : o.color || "#fff", whiteSpace: "pre",
+        transform: `translate3d(${((o.x || 0) * W).toFixed(1)}px, ${((o.y || 0) * H).toFixed(1)}px, ${(o.z || 0) * S}px) rotateX(${o.rx || 0}deg) rotateY(${o.ry || 0}deg) rotateZ(${o.rz || 0}deg) translate(-50%, -50%)` });
+      const spans = words.map((w, i) => { const sp = el("span", "", e, esc(w) + (i < words.length - 1 ? " " : "")); sp.style.display = "inline-block"; sp.style.whiteSpace = "pre"; return sp; });
+      return { e, spans };
+    });
+    const ptimes = placed.length ? ctx.times(placed.flatMap((p) => p.spans.map((sp) => sp.textContent.trim()))) : [];
+    // props: images moved on keyframes (an object dropping in, a mascot walking past, a file flying in), with a burst on landing
+    const props = (sc.props || []).map((o, i) => {
+      const md = ctx.media(o.src), e = el("div", "abs", ctx.root), w = (o.w || 0.2) * W, h = w * (md.h / md.w);
+      const m = md.make(e); Object.assign(m.style, { width: w + "px", height: h + "px", display: "block", filter: o.shadow === false ? "" : `drop-shadow(0 ${16 * S}px ${24 * S}px rgba(0,0,0,.45))` });
+      if (md.video) vids.push({ v: md.video, clipIn: o.in || 0, speed: o.speed || 1 });
+      e.style.zIndex = 12;
+      const bz = o.burst ? burstFx(ctx.root, o.burst.n || 36, o.burst.colors || ["#cfe8a8", "#f4f1e6", "#8bc34a", "#ffd166"], 11 + i * 17) : null;
+      const st = o.sparkle ? [0, 1, 2, 3, 4, 5].map((j) => { const sp = el("div", "abs", ctx.root, `<svg viewBox="0 0 20 20" width="100%" height="100%"><path d="M10 0C11 7 13 9 20 10C13 11 11 13 10 20C9 13 7 11 0 10C7 9 9 7 10 0Z" fill="#fff"/></svg>`); const z = (10 + rnd(j + i) * 14) * S; Object.assign(sp.style, { width: z + "px", height: z + "px", zIndex: 13 }); return { sp, a: j * 1.05, r: 0.55 + rnd(j * 3 + i) * 0.4 }; }) : null;
+      return { o, e, w, h, bz, st };
+    });
+    const cap = sc.text === false || sc.lines ? null : sc.text || sc.vo;
+    const tb = cap ? dirCaption(ctx, cap, { pos: sc.pos || "center", size: sc.size || "xl", weight: sc.weight || 500 }) : null;
+    const times = tb ? ctx.times(tb.toks.map((t) => t.text)) : [];
+    const c = sc.cam || "push";
+    const keys = Array.isArray(c) ? c
+      : c === "rise" ? [{ at: 0, s: 1.2, y: 0.05, blur: sc.dof ?? 10 }, { at: Math.min(1.2, d * 0.6), s: 1.07, y: 0, blur: 0, ease: "out5" }, { at: d, s: 1.03, y: -0.01 }]
+      : c === "drift" ? [{ at: 0, s: 1.08, x: 0.02, blur: sc.dof ?? 0 }, { at: Math.min(0.8, d * 0.4), blur: 0, ease: "out3" }, { at: d, s: 1.1, x: -0.02, ease: "lin" }]
+      : [{ at: 0, s: 1.0, y: 0.01, blur: sc.dof ?? 0 }, { at: Math.min(0.8, d * 0.4), blur: 0, ease: "out3" }, { at: d, s: 1.12, y: -0.015, ease: "lin" }];
+    return {
+      update(lt, dur, exitK) {
+        const k = keyAt(keys, lt, ["x", "y", "s", "blur"]);
+        if (bgm) { bgm.style.transform = `translate(${((k.x || 0) * W).toFixed(1)}px, ${((k.y || 0) * H).toFixed(1)}px) scale(${(k.s ?? 1).toFixed(4)})`; setFx(bgm, 1, (k.blur || 0) * S); }
+        if (scr) {
+          const o = scr.o, ek = E.out5(prog(lt, o.at ?? 0.1, 0.9));
+          scr.world.style.transform = camTf({ x: (o.x || 0) + (k.x || 0) * 0.6, y: (o.y || 0) + (1 - ek) * 0.08 + Math.sin(lt * 1.1) * 0.006,
+            rx: (o.rx ?? 4) + (1 - ek) * 16, ry: (o.ry ?? -8) + Math.sin(lt * 0.6) * 2, rz: o.rz || 0, s: lerp(0.86, 1, ek) * (k.s ?? 1) });
+          setFx(scr.view, clamp(ek * 1.6), (1 - ek) * 12 * S);
+        }
+        if (placed.length) {
+          ww.style.transform = `translate(${(W / 2 + (k.x || 0) * W).toFixed(1)}px, ${(H / 2 + (k.y || 0) * H).toFixed(1)}px) scale(${(k.s ?? 1).toFixed(4)})`;
+          let n = 0;
+          placed.forEach((p) => p.spans.forEach((sp) => { const tm = ptimes[n++] || { s: 0 }, kk = E.out3(prog(lt, tm.s - 0.05, 0.3));
+            sp.style.opacity = (kk * (1 - exitK)).toFixed(3); sp.style.transform = `translateY(${((1 - kk) * 30 * S).toFixed(1)}px)`; sp.style.filter = kk < 0.98 ? `blur(${((1 - kk) * 12 * S).toFixed(1)}px)` : "none"; }));
+        }
+        props.forEach((p) => {
+          const q = keyAt(p.o.keys || [{ at: 0 }], lt, ["x", "y", "s", "r", "o"]), px = W / 2 + (q.x || 0) * W - p.w / 2, py = H / 2 + (q.y || 0) * H - p.h / 2;
+          p.e.style.transform = `translate(${px.toFixed(1)}px, ${py.toFixed(1)}px) rotate(${(q.r || 0).toFixed(2)}deg) scale(${(q.s ?? 1).toFixed(4)})`;
+          p.e.style.opacity = (q.o ?? 1).toFixed(3);
+          if (p.bz) p.bz(lt - p.o.burst.at, W / 2 + (q.x || 0) * W, H / 2 + (q.y || 0) * H + p.h * 0.4);
+          if (p.st) p.st.forEach((s2) => { const a = s2.a + lt * 0.8, tw = (Math.sin(lt * 5 + s2.a * 3) + 1) / 2; s2.sp.style.opacity = ((q.o ?? 1) * (0.3 + 0.7 * tw)).toFixed(3);
+            s2.sp.style.transform = `translate(${(px + p.w / 2 + Math.cos(a) * p.w * s2.r).toFixed(1)}px, ${(py + p.h / 2 + Math.sin(a) * p.h * s2.r).toFixed(1)}px) scale(${(0.6 + 0.4 * tw).toFixed(3)})`; });
+        });
+        if (tb) tb.update(lt, times, exitK);
+      },
+      cues() { return [...(tb ? tb.cues(times) : []), ...props.filter((p) => p.o.burst).map((p) => ({ t: p.o.burst.at, name: "boom", gain: 0.4 })), ...(placed.length ? [] : [])]; },
+      videos: vids,
+    };
+  };
+
+  // dm: a chat thread floating in 3D. Messages pop in (on their words when the voice says them), then a reply is typed
+  // in the composer as it's said and sent.
+  // fields: messages [text | {text, me, at}], reply, replyAt, text (caption over it), color (your bubbles), cam
+  B.dm = (ctx) => {
+    const sc = ctx.sc, d = ctx.dur, portrait = H > W;
+    const tb = sc.text ? dirCaption(ctx, sc.text, { size: sc.size || "l" }) : null;
+    const ctimes = tb ? ctx.times(tb.toks.map((t) => t.text)) : [];
+    const vi = voIndex(sc, ctx);
+    const { view, world } = dirCam(ctx, 1600);
+    const colW = W * (portrait ? 0.86 : 0.52), fs = (portrait ? 44 : 48) * S, gap = fs * 0.45;
+    const imsg = sc.style === "imessage", accent = sc.color || (imsg ? "#1f8bff" : theme.accent), onAccent = luma(accent) > 0.62 ? "#0b0b0c" : "#fff";
+    const bubble = (text, me) => {
+      const b = el("div", "l3 dm-b", world, esc(text));
+      Object.assign(b.style, { fontSize: fs + "px", padding: `${fs * 0.5}px ${fs * 0.8}px`, borderRadius: fs * 1.05 + "px", maxWidth: colW * 0.8 + "px", width: "max-content",
+        background: me ? accent : imsg ? "#3a3a3d" : "#26272c", color: me ? onAccent : "#ececef", transformOrigin: me ? "100% 100%" : "0 100%", opacity: 0 });
+      return { b, w: b.offsetWidth, h: b.offsetHeight, me };
+    };
+    const avOff = imsg || sc.avatar === false ? 0 : fs * 1.5;
+    const msgs = (sc.messages || []).map((m, i, all) => {
+      const it = typeof m === "string" ? { text: m } : m, pt = vi.part(it.text);
+      const at = it.at ?? (pt.said ? Math.max(0, pStart(pt) - 0.1) : 0.12 + i * Math.min(0.5, (d * 0.42) / Math.max(1, all.length)));
+      return { ...bubble(it.text, !!it.me), at };
+    });
+    const rp = sc.reply ? vi.part(sc.reply, sc.replyAt ?? Math.max(0.4, d * 0.45)) : null;
+    const sendAt = rp ? pEnd(rp) + 0.12 : Infinity;
+    const all = rp ? [...msgs, { ...bubble(sc.reply, true), at: sendAt }] : msgs;
+    if (sc.time) {   // the timestamp line over the thread
+      const tl = el("div", "l3 dm-time", world, esc(sc.time)); Object.assign(tl.style, { fontSize: fs * 0.62 + "px" });
+      all.unshift({ b: tl, w: tl.offsetWidth, h: tl.offsetHeight + fs * 0.3, me: null, at: 0 });
+    }
+    let attach = null;
+    if (sc.attach && sc.attach.src) {   // an image sent after the reply: a spinner, then the image
+      const md = ctx.media(sc.attach.src), aw = colW * 0.62, ah = aw * (md.h / md.w);
+      const b = el("div", "l3 dm-att", world); Object.assign(b.style, { width: aw + "px", height: ah + "px", borderRadius: fs * 0.7 + "px", transformOrigin: "100% 100%", opacity: 0 });
+      const m = md.make(b); Object.assign(m.style, { width: "100%", height: "100%", objectFit: "cover", display: "block" });
+      const sp = el("div", "abs dm-spin", b); Object.assign(sp.style, { width: fs * 1.3 + "px", height: fs * 1.3 + "px", left: aw / 2 - fs * 0.65 + "px", top: ah / 2 - fs * 0.65 + "px", borderWidth: 3 * S + "px" });
+      const at = sc.attach.at ?? (isFinite(sendAt) ? sendAt + 0.45 : d * 0.5);
+      attach = { b, m, sp, at, load: at + (sc.attach.load ?? 0.45) };
+      all.push({ b, w: aw, h: ah, me: true, at });
+    }
+    const av = avOff ? el("div", "l3 dm-av", world, `<svg viewBox="0 0 24 24" width="100%" height="100%"><circle cx="12" cy="9" r="4" fill="#9a9ba2"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6" fill="#9a9ba2"/></svg>`) : null;
+    if (av) Object.assign(av.style, { width: fs * 1.15 + "px", height: fs * 1.15 + "px" });
+    const ch = fs * 2.3, compY = H * (tb ? 0.22 : 0.18);
+    const comp = el("div", "l3 dm-comp", world);
+    Object.assign(comp.style, { width: colW + "px", height: ch + "px", borderRadius: ch / 2 + "px", fontSize: fs + "px", transform: `translate3d(${-colW / 2}px, ${compY}px, 0)` });
+    const cam = el("div", "abs", comp, ICON.camera); if (imsg) cam.style.display = "none";
+    Object.assign(cam.style, { width: ch * 0.74 + "px", height: ch * 0.74 + "px", borderRadius: "50%", background: accent, padding: ch * 0.16 + "px", boxSizing: "border-box", transform: `translate(${ch * 0.13}px, ${ch * 0.13}px)` });
+    const field = el("div", "abs", comp); Object.assign(field.style, { height: ch + "px", lineHeight: ch + "px", whiteSpace: "pre", transform: `translate(${ch * 1.08}px, 0)` });
+    const caret = caretEl(comp, fs * 1.15);
+    ["mic", "image", "plus"].forEach((n, i) => icon(comp, n, fs * 1.05, "#9a9ba2", colW - ch * 0.55 - (2 - i) * fs * 1.7 - fs * 0.5, (ch - fs * 1.05) / 2));
+    const c = sc.cam;
+    const keys = Array.isArray(c) ? c : [
+      { at: 0, rx: 24, ry: -18, rz: 4, s: 0.92, y: 0.04, blur: 8 },
+      { at: Math.min(0.7, d * 0.35), rx: 12, ry: -10, rz: 2, s: 1, y: 0, blur: 0, ease: "out5" },
+      ...(rp ? [{ at: Math.max(Math.min(0.75, d * 0.36), pStart(rp) - 0.2), rx: 10, ry: -8, rz: 1.5, s: 1.04, y: 0 }, { at: Math.min(d, sendAt + 0.5), rx: 6, ry: -4, rz: 1, s: 1.22, y: -0.1, ease: "out3" }] : []),
+      { at: d, rx: 6, ry: -3, rz: 1, s: rp ? 1.26 : 1.08, y: rp ? -0.11 : 0 },
+    ];
+    return {
+      update(lt, dur, exitK) {
+        const k = keyAt(keys, lt, CAM);
+        world.style.transform = camTf(k);
+        const typing = rp && lt >= pStart(rp) && lt < sendAt;
+        const txt = typing ? typedAt(rp, lt) : "";
+        field.textContent = txt || (imsg ? "iMessage" : "Message...");
+        field.style.color = txt ? "#f2f2f4" : "#8b8c93";
+        caret.style.opacity = typing && (txt || Math.floor(lt * 2.2) % 2 === 0) ? 1 : 0;
+        caret.style.transform = `translate(${ch * 1.08 + (txt ? field.offsetWidth + 3 * S : 0)}px, ${(ch - fs * 1.15) / 2}px)`;
+        let y = compY - gap * 1.6, avY = null;
+        for (let i = all.length - 1; i >= 0; i--) {
+          const m = all[i], kk = E.out3(prog(lt, m.at, 0.3));
+          if (kk <= 0) { m.b.style.opacity = 0; continue; }
+          y -= m.h * kk;
+          if (m.me === false && avY == null) avY = y + m.h - fs * 1.15;
+          const pop = E.back(prog(lt, m.at, 0.38)), x = m.me ? colW / 2 - m.w : m.me === null ? -m.w / 2 : -colW / 2 + avOff;
+          m.b.style.transform = `translate3d(${x.toFixed(1)}px, ${y.toFixed(1)}px, 0) scale(${lerp(0.55, 1, pop).toFixed(4)})`;
+          m.b.style.opacity = (clamp(kk * 1.6) * clamp((y + H * 0.62) / (H * 0.18))).toFixed(3);
+          y -= gap * kk;
+        }
+        if (av) { av.style.opacity = avY == null ? 0 : 1; if (avY != null) av.style.transform = `translate3d(${-colW / 2}px, ${avY.toFixed(1)}px, 0)`; }
+        if (attach) { const ld = lt >= attach.load; attach.m.style.opacity = ld ? 1 : 0; attach.sp.style.opacity = ld ? 0 : 1; attach.sp.style.transform = `rotate(${(lt * 400) % 360}deg)`; attach.b.style.background = "#2a2b30"; }
+        setFx(view, E.out3(prog(lt, 0, 0.25)) * (1 - exitK), (k.blur || 0) * S + exitK * 10 * S);
+        if (tb) tb.update(lt, ctimes, Math.max(exitK, rp ? E.in3(prog(lt, pStart(rp) - 0.35, 0.3)) : 0));   // the camera pushes in on the reply: the caption gets out of the way
+      },
+      cues() {
+        const cc = all.filter((m) => m.at < d).map((m) => ({ t: m.at, name: m.me ? "swish" : "pop", gain: m.me ? 0.4 : 0.32 }));
+        if (tb) cc.push(...tb.cues(ctimes));
+        return cc.concat(typeCues(rp));
+      },
+    };
+  };
+
+  // search: a search bar the camera sweeps past, the query typed as it's said, then results drop in under it.
+  // fields: query, placeholder, count ("About 15,400 results"), results [{url, title, text}], cam
+  B.search = (ctx) => {
+    const sc = ctx.sc, d = ctx.dur, portrait = H > W, vi = voIndex(sc, ctx);
+    const q = vi.part(sc.query || "", 0.2);
+    const { view, world } = dirCam(ctx, 1500);
+    const bw = W * (portrait ? 0.88 : 0.7), fs = (portrait ? 48 : 60) * S, bh = fs * 2.3, y0 = -H * 0.14;
+    const bar = el("div", "l3 srch-bar", world);
+    Object.assign(bar.style, { width: bw + "px", height: bh + "px", borderRadius: bh / 2 + "px", fontSize: fs + "px", transform: `translate3d(${-bw / 2}px, ${y0 - bh / 2}px, 0)` });
+    icon(bar, "search", fs * 1.05, sc.iconColor || "#8ab4f8", bh * 0.42, (bh - fs * 1.05) / 2);
+    const field = el("div", "abs", bar); Object.assign(field.style, { height: bh + "px", lineHeight: bh + "px", whiteSpace: "pre", transform: `translate(${bh * 0.42 + fs * 1.6}px, 0)` });
+    const caret = caretEl(bar, fs * 1.15);
+    const rows = [];
+    let ry = y0 + bh / 2 + fs * 1.1;
+    const rx = -bw / 2 + bh * 0.42;
+    if (sc.count) { const r = el("div", "l3 srch-meta", world, esc(sc.count)); Object.assign(r.style, { fontSize: fs * 0.62 + "px", transform: `translate3d(${rx}px, ${ry}px, 0)` }); rows.push(r); ry += fs * 1.4; }
+    for (const it of sc.results || []) {
+      const r = el("div", "l3 srch-res", world);
+      r.innerHTML = `<div class="u">${esc(it.url || "")}</div><div class="t">${esc(it.title || "")}</div>${it.text ? `<div class="x">${esc(it.text)}</div>` : ""}`;
+      Object.assign(r.style, { width: bw * 0.92 + "px", fontSize: fs * 0.62 + "px", transform: `translate3d(${rx}px, ${ry}px, 0)` });
+      rows.push(r); ry += r.offsetHeight + fs * 0.9;
+    }
+    const resAt = pEnd(q) + 0.15;
+    if (sc.nav) sc.nav.forEach((t, i) => { const n = el("div", "l3 srch-meta", world, esc(t)); Object.assign(n.style, { fontSize: fs * 0.5 + "px", transform: `translate3d(${-bw / 2 - fs * 2.4}px, ${y0 + bh / 2 + fs * (1.3 + i * 1.2)}px, 0)` }); rows.push(n); });
+    if (sc.logo) { const lg = el("div", "l3", world), m = ctx.media(sc.logo).make(lg); Object.assign(m.style, { height: bh * 0.9 + "px", display: "block" }); lg.style.transform = `translate3d(${-bw / 2 - bh * 1.4}px, ${y0 - bh * 0.45}px, 0)`; }
+    const c = sc.cam;
+    const keys = Array.isArray(c) ? c : [
+      { at: 0, rx: 16, ry: 30, rz: -3, s: 1.18, x: 0.14, y: 0.06, blur: 7 },
+      { at: Math.min(0.55, d * 0.3), blur: 0, ease: "out3" },
+      { at: d, rx: 10, ry: 9, rz: -1, s: 1.0, x: -0.02, y: 0.05, ease: "out3" },
+    ];
+    return {
+      update(lt, dur, exitK) {
+        const k = keyAt(keys, lt, CAM);
+        world.style.transform = camTf(k);
+        const txt = typedAt(q, lt), typing = lt < resAt;
+        field.textContent = txt || sc.placeholder || "Search";
+        field.style.color = txt ? "#f1f2f4" : "#7d7e85";
+        caret.style.opacity = typing && (txt || Math.floor(lt * 2.2) % 2 === 0) ? 1 : 0;
+        caret.style.transform = `translate(${bh * 0.42 + fs * 1.6 + (txt ? field.offsetWidth + 3 * S : 0)}px, ${(bh - fs * 1.15) / 2}px)`;
+        rows.forEach((r, i) => { const kk = E.out3(prog(lt, resAt + i * 0.1, 0.35)); r.style.opacity = kk.toFixed(3); r.style.marginTop = ((1 - kk) * 30 * S).toFixed(1) + "px"; });
+        setFx(view, E.out3(prog(lt, 0, 0.22)) * (1 - exitK), (k.blur || 0) * S + exitK * 10 * S);
+      },
+      cues() { return typeCues(q).concat((sc.results || []).length ? [{ t: resAt, name: "swish", gain: 0.25 }] : []); },
+    };
+  };
+
+  // prompt: the prompt box in a dark AI chat app, close up in 3D. An optional heading types first ("They type,"), then
+  // the prompt types as it's said and is sent; with `result`, the reply card rises above it.
+  // fields: heading, text, placeholder, model, chips [..], spark (false hides the asterisk), color (send button),
+  //         result {src, caption}, send (false = never sent), cam
+  B.prompt = (ctx) => {
+    const sc = ctx.sc, d = ctx.dur, portrait = H > W, vi = voIndex(sc, ctx), vids = [];
+    const hd = sc.heading ? vi.part(sc.heading, 0.1) : null;
+    const tx = vi.part(sc.text || "", hd ? pEnd(hd) + 0.12 : 0.15);
+    const sendAt = sc.send === false ? Infinity : pEnd(tx) + (sc.sendDelay ?? 0.2);
+    const { view, world } = dirCam(ctx, 1500);
+    const desk = sc.style === "desktop";
+    const bw = W * (portrait ? 0.9 : 0.66), fs = (portrait ? 40 : 44) * S, bh = desk ? fs * 2.1 : fs * 4.4, pad = fs * 0.9;
+    const grp = el("div", "l3", world);
+    const box = el("div", "abs pr-box", grp);
+    Object.assign(box.style, { width: bw + "px", height: bh + "px", borderRadius: fs * 0.8 + "px", fontSize: fs + "px", transform: `translate(${-bw / 2}px, ${-bh / 2}px)` });
+    const fx0 = desk ? pad + fs * 1.4 : pad, fy0 = desk ? (bh - fs * 1.3) / 2 : pad;
+    const field = el("div", "abs", box); Object.assign(field.style, { whiteSpace: "pre", lineHeight: fs * 1.3 + "px", transform: `translate(${fx0}px, ${fy0}px)` });
+    const caret = caretEl(box, fs * 1.2);
+    if (desk) {
+      icon(box, "plus", fs * 0.9, "#8f8d87", pad * 0.6, (bh - fs * 0.9) / 2);
+      box.style.background = "#222224";
+      (sc.under || ["This computer", "Choose folder"]).forEach((t, i) => { const u = el("div", "abs pr-under", grp, esc(t) + " ▾"); Object.assign(u.style, { fontSize: fs * 0.55 + "px", transform: `translate(${-bw / 2 + pad * 0.6 + i * fs * 6}px, ${bh / 2 + fs * 0.6}px)` }); });
+    } else {
+    icon(box, "plus", fs * 1.1, "#a8a6a0", pad * 0.9, bh - pad - fs * 1.1);
+    icon(box, "sliders", fs * 1.1, "#a8a6a0", pad * 0.9 + fs * 1.8, bh - pad - fs * 1.1);
+    }
+    if (sc.model) { const m = el("div", "abs", box, esc(sc.model)); Object.assign(m.style, { color: "#a8a6a0", fontSize: fs * 0.72 + "px", whiteSpace: "pre", right: pad + fs * 2.2 + "px", left: "auto", top: bh - pad - fs * 0.95 + "px" }); }
+    const send = el("div", "abs", box, ICON.up); if (desk) send.style.display = "none";
+    Object.assign(send.style, { width: fs * 1.55 + "px", height: fs * 1.55 + "px", borderRadius: fs * 0.4 + "px", background: sc.color || "#C6613F", padding: fs * 0.25 + "px", boxSizing: "border-box",
+      transform: `translate(${bw - pad * 0.8 - fs * 1.55}px, ${bh - pad * 0.8 - fs * 1.55}px)` });
+    let head = null, headT = null;
+    if (hd) {
+      head = el("div", "abs", grp); Object.assign(head.style, { whiteSpace: "pre", display: "flex", alignItems: "center", gap: fs * 0.5 + "px", fontSize: fs * 2 + "px", color: "#ece9e3",
+        fontFamily: `"Instrument Serif", Georgia, serif`, top: -bh / 2 - fs * 3.1 + "px", left: 0, width: "max-content" });
+      if (sc.spark !== false) { const s = el("div", "", head, ICON.spark); Object.assign(s.style, { width: fs * 1.5 + "px", height: fs * 1.5 + "px", flex: "none" }); }
+      headT = el("div", "", head);
+    }
+    const chips = (sc.chips || []).map((t, i, a) => { const p = el("div", "abs pr-chip", grp, esc(t)); Object.assign(p.style, { fontSize: fs * 0.66 + "px", padding: `${fs * 0.32}px ${fs * 0.7}px`, borderRadius: fs + "px" }); return p; });
+    let cx = 0; const cw = chips.map((p) => p.offsetWidth), ctot = cw.reduce((a, b) => a + b, 0) + fs * 0.5 * Math.max(0, chips.length - 1);
+    chips.forEach((p, i) => { p.style.transform = `translate(${-ctot / 2 + cx}px, ${bh / 2 + fs * 0.9}px)`; cx += cw[i] + fs * 0.5; });
+    let res = null;
+    if (sc.result && sc.result.src) {
+      const media = ctx.media(sc.result.src), rw = bw * 0.78, rh = rw * (media.h / media.w);
+      const card = el("div", "abs pr-res", grp);
+      Object.assign(card.style, { width: rw + fs * 1.2 + "px", padding: fs * 0.6 + "px", borderRadius: fs * 0.8 + "px", boxSizing: "border-box" });
+      if (sc.result.caption) { const t = el("div", "", card); t.innerHTML = `<span style="display:inline-block;width:${fs * 0.8}px;height:${fs * 0.8}px;vertical-align:-0.1em;margin-right:${fs * 0.35}px">${ICON.spark}</span>${esc(sc.result.caption)}`; Object.assign(t.style, { fontSize: fs * 0.72 + "px", color: "#d6d3cc", marginBottom: fs * 0.5 + "px" }); }
+      const mw = el("div", "", card); Object.assign(mw.style, { width: rw + "px", height: rh + "px", borderRadius: fs * 0.4 + "px", overflow: "hidden" });
+      const m = media.make(mw); Object.assign(m.style, { width: "100%", height: "100%", objectFit: "cover", display: "block" });
+      if (media.video) vids.push({ v: media.video, clipIn: sc.result.in || 0, speed: sc.result.speed || 1, offset: sendAt });
+      let spin = null;
+      if (sc.spinner) { spin = el("div", "abs dm-spin", mw); Object.assign(spin.style, { width: fs * 1.2 + "px", height: fs * 1.2 + "px", left: rw / 2 - fs * 0.6 + "px", top: rh / 2 - fs * 0.6 + "px", borderWidth: 3 * S + "px" }); }
+      res = { card, w: rw + fs * 1.2, h: card.offsetHeight, m, spin, mw };
+    }
+    const c = sc.cam, se = Math.min(d, sendAt);
+    const keys = Array.isArray(c) ? c : [
+      { at: 0, rx: 18, ry: -16, rz: 2, s: 1.3, y: 0.06, x: 0.04, blur: 6 },
+      { at: Math.min(0.6, d * 0.3), blur: 0, ease: "out3" },
+      { at: Math.max(Math.min(0.6, d * 0.3) + 0.01, se), rx: 9, ry: -7, rz: 1, s: 1.16, y: 0.02, x: 0 },
+      { at: d, rx: 6, ry: -3, rz: 0.5, s: res ? 0.92 : 1.2, y: res ? 0.1 : 0.02, x: 0, ease: "out3" },
+    ];
+    return {
+      update(lt, dur, exitK) {
+        const k = keyAt(keys, lt, CAM);
+        world.style.transform = camTf(k);
+        const sent = lt >= sendAt, typing = lt >= pStart(tx) && !sent;
+        const txt = sent ? "" : typedAt(tx, lt);
+        field.textContent = txt || (sent && desk ? "Reply…" : sc.placeholder || (desk ? "Describe a task or ask a question" : "How can I help you today?"));
+        field.style.color = txt ? "#f2f0eb" : "#8f8d87";
+        caret.style.opacity = typing && (txt || Math.floor(lt * 2.2) % 2 === 0) ? 1 : 0;
+            caret.style.transform = `translate(${fx0 + (txt ? field.offsetWidth + 3 * S : 0)}px, ${fy0 + fs * 0.05}px)`;
+        send.style.opacity = txt || sent ? 1 : 0.45;
+        if (headT) { headT.textContent = typedAt(hd, lt); head.style.transform = `translateX(${(-head.offsetWidth / 2).toFixed(1)}px)`; head.style.opacity = sent && res ? clamp(1 - (lt - sendAt) * 4) : 1; }
+        chips.forEach((p) => { p.style.opacity = sent && res ? clamp(1 - (lt - sendAt) * 4) : 1; });
+        if (res) {
+          const kk = E.out5(prog(lt, sendAt + 0.15, 0.7));
+          grp.style.transform = `translate3d(0, ${(kk * res.h * 0.55).toFixed(1)}px, 0)`;
+          res.card.style.transform = `translate(${-res.w / 2}px, ${(-bh / 2 - fs * 0.8 - res.h + (1 - kk) * 60 * S).toFixed(1)}px)`;
+          res.card.style.opacity = kk.toFixed(3);
+          if (res.spin) { const ld = lt >= sendAt + 0.15 + (sc.load ?? 0.7); res.m.style.opacity = ld ? 1 : 0; res.mw.style.background = "#151516"; res.spin.style.opacity = ld ? 0 : 1; res.spin.style.transform = `rotate(${(lt * 400) % 360}deg)`; }
+        }
+        setFx(view, E.out3(prog(lt, 0, 0.22)) * (1 - exitK), (k.blur || 0) * S + exitK * 10 * S);
+      },
+      cues() { return typeCues(hd).concat(typeCues(tx), sendAt < d ? [{ t: sendAt, name: "click", gain: 0.45 }, { t: sendAt + 0.15, name: "swish", gain: 0.3 }] : []); },
+      videos: vids,
+    };
+  };
+
+  // slam: huge words that whip in one line at a time over a dark or blurred shot ("SAME | AI, | different | DIRECTOR").
+  // fields: lines [{text, color ("accent" | hex), align ("left" | "right" | "center"), size (fraction of H), weight, serif}]
+  //         or text with | between lines; src (background, blurred and darkened), blur (px)
+  B.slam = (ctx) => {
+    const sc = ctx.sc, d = ctx.dur, vids = [];
+    if (sc.src) {
+      const media = ctx.media(sc.src), m = media.make(ctx.root);
+      Object.assign(m.style, { position: "absolute", left: 0, top: 0, width: W + "px", height: H + "px", objectFit: "cover", transform: "scale(1.15)" });
+      m.style.filter = `blur(${(sc.blur ?? 22) * S}px) brightness(.45) saturate(.9)`;
+      if (media.video) vids.push({ v: media.video, clipIn: sc.in || 0, speed: sc.speed || 1 });
+    }
+    if (sc.collage) {   // a wall of the product's own shots behind the words
+      const cg = el("div", "layer", ctx.root), cols = 6, tw = W / (cols - 0.6), th = tw * 9 / 16;
+      Object.assign(cg.style, { filter: `blur(${(sc.blur ?? 4) * S}px) brightness(.42)`, transform: "rotate(-4deg) scale(1.15)" });
+      for (let i = 0; i < cols * 5; i++) { const t = el("div", "abs", cg), it = sc.collage[i % sc.collage.length]; Object.assign(t.style, { width: tw * 0.94 + "px", height: th * 0.94 + "px", borderRadius: 8 * S + "px", overflow: "hidden", transform: `translate(${(i % cols) * tw - tw * 0.3}px, ${Math.floor(i / cols) * th - th * 0.4}px)` });
+        const m = ctx.media(it).make(t); Object.assign(m.style, { width: "100%", height: "100%", objectFit: "cover" }); }
+    }
+    const src = sc.lines || String(sc.text || sc.vo || "").split("|").map((t) => ({ text: t.trim() }));
+    const n = src.length, fit = W * 0.86;
+    const lines = src.map((ln, i) => {
+      const o = typeof ln === "string" ? { text: ln } : ln;
+      const align = o.align || (n === 1 ? "center" : i % 2 ? "right" : "left");
+      const e = el("div", "abs slam", ctx.root, esc(o.text));
+      const serif = !!o.serif;
+      Object.assign(e.style, { color: o.color === "accent" ? theme.accent : o.color || "#fff", fontWeight: serif ? 400 : o.weight || 700,
+        fontFamily: serif ? `"Instrument Serif", serif` : sc.font === "condensed" ? ANTON : "", fontStyle: serif ? "italic" : "", letterSpacing: serif ? "-0.01em" : sc.font === "condensed" ? "0" : "-0.055em", whiteSpace: "pre", lineHeight: 1 });
+      if (sc.font === "condensed" && !serif) e.style.fontWeight = 400;
+      let fs = (o.size || Math.min(0.34, 0.92 / n)) * H;
+      e.style.fontSize = fs + "px";
+      if (e.offsetWidth > fit) { fs *= fit / e.offsetWidth; e.style.fontSize = fs + "px"; }
+      return { e, o, align, fs, w: e.offsetWidth, h: fs * 0.92, blur: hblur(ctx.root), words: spoken(o.text) };
+    });
+    const tot = lines.reduce((a, l) => a + l.h, 0);
+    let y = (H - tot) / 2;
+    lines.forEach((l) => { l.y = y - l.fs * 0.06; y += l.h; l.x = l.align === "left" ? W * 0.07 : l.align === "right" ? W * 0.93 - l.w : (W - l.w) / 2; });
+    const times = ctx.times(lines.flatMap((l) => l.words));
+    let idx = 0;
+    lines.forEach((l, i) => { l.at = (times[idx] || { s: 0.1 + i * 0.3 }).s - 0.04; idx += l.words.length; });
+    return {
+      update(lt, dur, exitK) {
+        const push = lerp(1, 1.06, prog(lt, 0, dur));
+        lines.forEach((l) => {
+          const k = prog(lt, l.at, 0.17), ke = E.out3(k), dir = l.align === "right" ? 1 : -1;
+          const after = Math.max(0, lt - l.at - 0.17), shake = after < 0.12 ? Math.sin(after * 90) * (0.12 - after) * 40 * S : 0;
+          l.e.style.transform = `translate(${(l.x + dir * (1 - ke) * W * 0.45 + shake).toFixed(1)}px, ${l.y.toFixed(1)}px) scale(${(lerp(1.25, 1, ke) * push).toFixed(4)})`;
+          l.e.style.transformOrigin = `${l.align === "right" ? "100%" : l.align === "left" ? "0" : "50%"} 60%`;
+          l.e.style.opacity = (lt < l.at ? 0 : 1 - exitK).toFixed(3);
+          l.blur(l.e, (1 - ke) * 70 * S);
+        });
+      },
+      cues() { return lines.length ? [{ t: lines[lines.length - 1].at, name: "boom", gain: 0.45 }] : []; },
+      videos: vids,
+    };
+  };
+
+  // compare: two results side by side, the line over them, the second line under them; the picked one lights up on
+  // the second line ("Same Claude." / "Different director.").
+  // fields: items [{src, label, in}] (two), text (over), under (below), pick (0 | 1, default 1), color
+  B.compare = (ctx) => {
+    const sc = ctx.sc, d = ctx.dur, portrait = H > W, vids = [];
+    const top = sc.text ? dirCaption(ctx, sc.text, { size: sc.size || "l", region: { x: W * 0.06, y: H * (portrait ? 0.05 : 0.045), w: W * 0.88, h: H * 0.15 } }) : null;
+    const bot = sc.under ? dirCaption(ctx, sc.under, { size: sc.size || "l", pos: "bottom", region: { x: W * 0.06, y: H * (portrait ? 0.8 : 0.79), w: W * 0.88, h: H * 0.16 } }) : null;
+    const tt = top ? top.toks.map((t) => t.text) : [], bt = bot ? bot.toks.map((t) => t.text) : [];
+    const times = ctx.times([...tt, ...bt]), ttimes = times.slice(0, tt.length), btimes = times.slice(tt.length);
+    const pickAt = btimes.length ? btimes[0].s : d * 0.5, pick = sc.pick ?? 1, accent = sc.color || theme.accent;
+    const { view, world } = dirCam(ctx, 1700);
+    const items = (sc.items || []).slice(0, 2).map((it, i) => {
+      let card, w = portrait ? W * 0.8 : W * 0.42, h;
+      if (sc.frame === "app") { const win = appWindow(world, { src: it.src, chrome: "app", in: it.in, speed: it.speed }, ctx, w); card = win.box; h = win.h; if (win.video) vids.push(win.video); }
+      else {
+        const media = ctx.media(it.src); h = w * (media.h / media.w);
+        card = el("div", "l3 dir-screen", world);
+        Object.assign(card.style, { width: w + "px", height: h + "px", borderRadius: 14 * S + "px" });
+        const m = media.make(card); Object.assign(m.style, { width: "100%", height: "100%", objectFit: "cover", display: "block" });
+        if (media.video) vids.push({ v: media.video, clipIn: it.in || 0, speed: it.speed || 1 });
+      }
+      let lab = null;
+      if (it.label) { lab = el("div", "l3 cmp-lab", world, esc(it.label)); Object.assign(lab.style, { fontSize: 26 * S + "px" }); }
+      return { card, lab, w, h, i };
+    });
+    const gapX = W * 0.035;
+    return {
+      update(lt, dur, exitK) {
+        world.style.transform = camTf({ s: lerp(0.98, 1.04, prog(lt, 0, dur)), y: portrait ? 0 : 0.01 });
+        items.forEach((c) => {
+          const k = E.out5(prog(lt, 0.08 + c.i * 0.14, 0.7)), side = c.i ? 1 : -1;
+          const lit = E.out3(prog(lt, pickAt, 0.35)), me = c.i === pick;
+          const x = portrait ? -c.w / 2 : side * (c.w / 2 + gapX / 2) - c.w / 2, y = portrait ? (c.i ? gapX / 2 : -c.h - gapX / 2) : -c.h / 2;
+          c.card.style.transform = `translate3d(${x.toFixed(1)}px, ${(y + (1 - k) * 90 * S).toFixed(1)}px, ${(me ? lit * 40 * S : 0).toFixed(1)}px) rotateY(${portrait ? 0 : (-side * 9 * (1 - lit * 0.6)).toFixed(2)}deg) rotateX(${((1 - k) * 20).toFixed(2)}deg)`;
+          c.card.style.opacity = (clamp(k * 1.5) * (me ? 1 : lerp(1, 0.45, lit))).toFixed(3);
+          c.card.style.boxShadow = me && lit > 0 ? `0 0 0 ${(3 * S * lit).toFixed(1)}px ${accent}, 0 ${30 * S}px ${120 * S}px ${hexA(accent, 0.35 * lit)}` : "";
+          if (c.lab) { c.lab.style.transform = `translate3d(${(x + c.w / 2 - c.lab.offsetWidth / 2).toFixed(1)}px, ${(y + c.h + 18 * S).toFixed(1)}px, 0)`; c.lab.style.opacity = c.card.style.opacity; }
+        });
+        if (top) top.update(lt, ttimes, exitK);
+        if (bot) bot.update(lt, btimes, exitK);
+        view.style.opacity = (1 - exitK).toFixed(3);
+      },
+      cues() { return [{ t: 0.08, name: "swish", gain: 0.25 }, { t: pickAt, name: "ding", gain: 0.3 }, ...(top ? top.cues(ttimes) : []), ...(bot ? bot.cues(btimes) : [])]; },
+      videos: vids,
+    };
+  };
+
+  // comments: the comment-word end card. A phone's comment sheet: the keyword is typed in the comment box as it's said,
+  // posts, and the brand replies under it; the line sits beside the phone.
+  // fields: keyword, text (the line, default the vo), reply ("Sent. Check your DMs."), handle ("you"), side ("right")
+  B.comments = (ctx) => {
+    const sc = ctx.sc, d = ctx.dur, portrait = H > W, vi = voIndex(sc, ctx);
+    const word = sc.keyword || "WORD";
+    const light = !!sc.light;
+    let tb = null, ctimes = [], pill = null;
+    const kw = vi.part(word, Math.min(0.6, d * 0.3), 8);
+    if (light) {   // the reference's light end card: a white pill that types the word, the promise line under it
+      const pfs = (portrait ? 56 : 58) * S;
+      pill = el("div", "abs cm-pill", ctx.root); Object.assign(pill.style, { fontSize: pfs + "px", padding: `${pfs * 0.42}px ${pfs * 0.7}px`, borderRadius: pfs + "px", zIndex: 20 });
+      pill.innerHTML = `<span class="l">${esc(sc.lead || "Comment")}</span> <span class="w"></span>`;
+      pill._w = pill.querySelector(".w");
+      const prom = sc.promise ? TextBlock(ctx.root, sc.promise, { size: pfs * 0.6 / S, color: "#55565c", align: "left", vpos: "top", weight: 500, region: { x: W * 0.07 + pfs * 0.7, y: H * 0.5 + pfs * 1.3, w: W * 0.42, h: pfs * 2 } }) : null;
+      if (prom) { tb = prom; ctimes = ctx.times(prom.toks.map((t) => t.text)); }
+    } else {
+      tb = dirCaption(ctx, sc.text || sc.vo || `Comment [${word}]`, portrait ? { size: sc.size || "l" } : { pos: "left", size: sc.size || "xl" });
+      ctimes = ctx.times(tb.toks.map((t) => t.text));
+    }
+    const postAt = pEnd(kw) + 0.25, replyAt = postAt + (sc.replyDelay ?? 0.7);
+    const { view, world } = dirCam(ctx, 1800);
+    const ph = H * (portrait ? 0.56 : 0.88), pw = ph * 0.49, fs = ph * 0.034;
+    const phone = el("div", "l3 cm-phone", world);
+    Object.assign(phone.style, { width: pw + "px", height: ph + "px", borderRadius: pw * 0.13 + "px", border: `${pw * 0.025}px solid #2a2b30`, transform: `translate3d(${-pw / 2}px, ${-ph / 2}px, 0)` });
+    const hd = el("div", "abs", phone, "Comments"); Object.assign(hd.style, { width: "100%", textAlign: "center", top: ph * 0.06 + "px", fontSize: fs * 1.05 + "px", fontWeight: 600, color: "#f2f2f4" });
+    const rowY = (i) => ph * 0.12 + i * fs * 3.6;
+    const skel = (parent, y, w1, w2) => {
+      const r = el("div", "abs", parent); r.style.transform = `translate(${pw * 0.06}px, ${y}px)`;
+      const av = el("div", "abs", r); Object.assign(av.style, { width: fs * 2 + "px", height: fs * 2 + "px", borderRadius: "50%", background: "#2c2d33" });
+      [w1, w2].forEach((w, j) => { const b = el("div", "abs", r); Object.assign(b.style, { width: pw * w + "px", height: fs * 0.62 + "px", borderRadius: fs + "px", background: j ? "#26272c" : "#33343a", transform: `translate(${fs * 2.6}px, ${fs * (0.2 + j * 1.1)}px)` }); });
+      return r;
+    };
+    const thread = (sc.thread || []).map((c, i) => { const r = el("div", "abs", phone), cc = typeof c === "string" ? { text: c } : c;
+      const a = el("div", "abs", r); Object.assign(a.style, { width: fs * 2 + "px", height: fs * 2 + "px", borderRadius: "50%", background: `hsl(${(i * 83 + 20) % 360} 45% 55%)` });
+      const t = el("div", "abs", r); t.innerHTML = `<div style="font-size:${fs * 0.8}px;color:#9a9ba2;font-weight:600">${esc(cc.user || "")}</div><div style="font-size:${fs}px;color:#f2f2f4;margin-top:${fs * 0.15}px">${esc(cc.text)}</div>`;
+      Object.assign(t.style, { transform: `translate(${fs * 2.6}px, ${-fs * 0.1}px)`, whiteSpace: "nowrap" }); return r; });
+    const skels = thread.length ? thread : [[0.3, 0.55], [0.22, 0.42], [0.34, 0.5], [0.26, 0.38]].map(([a, b], i) => skel(phone, rowY(i), a, b));
+    let kb = null;
+    if (sc.keyboard !== false && light) {   // a phone keyboard that pops each key as it's typed
+      kb = el("div", "abs cm-kb", phone); const kh = ph * 0.3; Object.assign(kb.style, { width: pw + "px", height: kh + "px", top: ph - kh + "px" });
+      const rowsK = ["qwertyuiop", "asdfghjkl", "zxcvbnm"], kw2 = pw / 10.6, keys = {};
+      rowsK.forEach((r, ri) => r.split("").forEach((c, ci) => { const k2 = el("div", "abs cm-key", kb, c); Object.assign(k2.style, { width: kw2 * 0.86 + "px", height: kh * 0.2 + "px", lineHeight: kh * 0.2 + "px", fontSize: fs * 0.85 + "px", borderRadius: fs * 0.25 + "px",
+        transform: `translate(${pw * 0.03 + (ri === 1 ? kw2 * 0.5 : ri === 2 ? kw2 * 1.5 : 0) + ci * kw2}px, ${kh * (0.08 + ri * 0.25)}px)` }); keys[c] = k2; }));
+      kb._keys = keys; kb._h = kh;
+    }
+    const row = (avBg, name, text, indent) => {
+      const r = el("div", "abs", phone);
+      const av = el("div", "abs" + (avBg === "orb" ? " orb" : ""), r); Object.assign(av.style, { width: fs * 2 + "px", height: fs * 2 + "px", borderRadius: "50%", background: avBg === "orb" ? "" : avBg });
+      const t = el("div", "abs", r); t.innerHTML = `<div style="font-size:${fs * 0.8}px;color:#9a9ba2;font-weight:600">${esc(name)}</div><div style="font-size:${fs}px;color:#f2f2f4;margin-top:${fs * 0.15}px">${esc(text)}</div>`;
+      Object.assign(t.style, { transform: `translate(${fs * 2.6}px, ${-fs * 0.1}px)`, width: pw * 0.7 - indent + "px", whiteSpace: "normal", lineHeight: 1.25 });
+      r.style.transform = `translate(${pw * 0.06 + indent}px, 0)`;
+      return r;
+    };
+    const mine = row("#4b4d55", sc.handle || "you", word, 0), theirs = row("orb", brand.handle || brand.name, sc.reply || "Sent. Check your DMs.", fs * 2.6);
+    const cb = el("div", "abs cm-box", phone); const cbh = fs * 2.4, cbY = (open) => (kb && open ? ph - kb._h - cbh - fs * 0.5 : ph - cbh - ph * 0.05);
+    Object.assign(cb.style, { width: pw * 0.88 + "px", height: cbh + "px", borderRadius: cbh / 2 + "px", transform: `translate(${pw * 0.06}px, ${cbY(false)}px)` });
+    const field = el("div", "abs", cb); Object.assign(field.style, { fontSize: fs + "px", lineHeight: cbh + "px", whiteSpace: "pre", transform: `translate(${fs}px, 0)` });
+    const caret = caretEl(cb, fs * 1.2);
+    const side = portrait ? 0 : light ? 0.12 : 0.2;
+    return {
+      update(lt, dur, exitK) {
+        const ek = E.out5(prog(lt, 0, 0.9));
+        world.style.transform = camTf({ x: side, y: portrait ? 0.18 + (1 - ek) * 0.1 : (1 - ek) * 0.12 + Math.sin(lt * 1.2) * 0.005, rx: 6 + (1 - ek) * 18, ry: portrait ? -6 : -16 + Math.sin(lt * 0.7) * 2, rz: portrait ? 0 : 2, s: lerp(0.9, 1, ek) });
+        const posted = lt >= postAt, typing = lt >= pStart(kw) - 0.05 && !posted;
+        const txt = posted ? "" : typedAt(kw, lt);
+        field.textContent = txt || "Add a comment...";
+        field.style.color = txt ? "#f2f2f4" : "#7d7e85";
+        caret.style.opacity = typing && (txt || Math.floor(lt * 2.2) % 2 === 0) ? 1 : 0;
+        caret.style.transform = `translate(${fs + (txt ? field.offsetWidth + 2 * S : 0)}px, ${(cbh - fs * 1.2) / 2}px)`;
+        if (kb) {
+          const open = lt >= pStart(kw) - 0.5 && lt < postAt + 0.2, ko = E.out3(open ? prog(lt, pStart(kw) - 0.5, 0.3) : 1 - prog(lt, postAt + 0.2, 0.3));
+          kb.style.transform = `translateY(${((1 - ko) * kb._h).toFixed(1)}px)`;
+          cb.style.transform = `translate(${pw * 0.06}px, ${lerp(cbY(false), cbY(true), ko).toFixed(1)}px)`;
+          const ch2 = (txt.slice(-1) || "").toLowerCase();
+          for (const [c, k2] of Object.entries(kb._keys)) k2.style.background = typing && c === ch2 ? "#6b6c73" : "#3a3b40";
+        }
+        if (pill) {
+          const pk = E.out3(prog(lt, 0, 0.4)); pill._w.textContent = posted ? word : txt;
+          pill.style.opacity = pk.toFixed(3);
+          pill.style.transform = `translate(${W * 0.07}px, ${(H * 0.5 - pill.offsetHeight / 2).toFixed(1)}px)`;
+        }
+        const pk = E.out3(prog(lt, postAt, 0.35)), rk = E.out3(prog(lt, replyAt, 0.35));
+        const shift = (pk + rk) * fs * 3.6;
+        skels.forEach((s, i) => { s.style.transform = `translate(${pw * 0.06}px, ${(rowY(i) + shift).toFixed(1)}px)`; s.style.opacity = clamp((ph * 0.8 - rowY(i) - shift) / (fs * 3)); });
+        mine.style.opacity = pk.toFixed(3); mine.style.transform = `translate(${pw * 0.06}px, ${(rowY(0) - (1 - pk) * fs * 1.5).toFixed(1)}px)`;
+        theirs.style.opacity = rk.toFixed(3); theirs.style.transform = `translate(${pw * 0.06 + fs * 2.6}px, ${(rowY(0) + fs * 3.6 * pk - (1 - rk) * fs * 1.5).toFixed(1)}px)`;
+        setFx(view, clamp(ek * 1.5) * (1 - exitK), (1 - ek) * 10 * S);
+        if (tb) tb.update(lt, ctimes, exitK);
+      },
+      cues() { return [...(tb ? tb.cues(ctimes) : []), ...typeCues(kw), { t: postAt, name: "pop", gain: 0.4 }, { t: replyAt, name: "ding", gain: 0.35 }]; },
+    };
+  };
+
+  // ---------- director, part 2: the rest of the reference's toolkit ----------
+  // (reference/director.md, shot list) desktops with windows, the product UI acted out on the words, a chaptered
+  // feature montage with a glass shatter, a video page with the line typed under it, world-placed words, props,
+  // particle bursts, stamps, section labels and the note chip.
+  const ANTON = `"Anton", "Inter Tight", sans-serif`;
+  const rnd = (k) => { const x = Math.sin(k * 127.1 + 311.7) * 43758.5453; return x - Math.floor(x); };
+  function wallpaper(parent, kind, ctx) {   // generic wallpapers drawn in CSS (no OS artwork); or an image/video `src`
+    const d = el("div", "layer", parent);
+    if (kind && /\.(png|jpe?g|webp|mp4|mov|webm)$/i.test(kind)) {
+      const m = ctx.media(kind).make(d); Object.assign(m.style, { width: "100%", height: "100%", objectFit: "cover", display: "block" });
+      return d;
+    }
+    const px = (v) => (v * S).toFixed(0) + "px";
+    if (kind === "dunes") d.style.background = `radial-gradient(ellipse 75% 26% at 28% 88%, rgba(110,62,40,.6), transparent 72%), radial-gradient(ellipse 60% 22% at 82% 80%, rgba(250,212,180,.55), transparent 70%), radial-gradient(ellipse 90% 30% at 60% 100%, rgba(150,88,58,.7), transparent 70%), linear-gradient(180deg, #7f8db0 0%, #b9a9c2 28%, #e8c4a6 52%, #d79f78 72%, #a06a4d 100%)`;
+    else if (kind === "aurora") d.style.background = `radial-gradient(ellipse 60% 55% at 18% 25%, rgba(122,92,255,.9), transparent 70%), radial-gradient(ellipse 65% 60% at 85% 75%, rgba(32,108,255,.9), transparent 70%), linear-gradient(135deg, #1b1447, #0a1b4d)`;
+    else if (kind === "spotlight") {
+      d.style.background = `radial-gradient(ellipse 45% 20% at 50% 84%, rgba(255,196,140,.32), transparent 70%), radial-gradient(ellipse 80% 70% at 50% 40%, #3a2416 0%, #1a100b 55%, #080605 100%)`;
+      const cone = el("div", "layer", d);
+      cone.style.background = `linear-gradient(180deg, rgba(255,214,170,.38), rgba(255,214,170,.05) 85%)`;
+      cone.style.clipPath = "polygon(43% 0, 57% 0, 80% 100%, 20% 100%)"; cone.style.filter = `blur(${(18 * S).toFixed(0)}px)`;
+    } else {   // a soft blue swirl: a few wide bands, blurred
+      d.style.background = `radial-gradient(ellipse 55% 45% at 88% 12%, rgba(225,238,255,.6), transparent 70%), radial-gradient(circle at 118% 130%, #0a1530 0 ${px(380)}, #1846b0 ${px(470)}, #b9d3ff ${px(520)}, #2457cc ${px(570)}, #0b1838 ${px(700)}, #1a4cc0 ${px(800)}, #8fb6ff ${px(845)}, #1d4fb8 ${px(890)}, #08122a ${px(1100)})`;
+      d.style.filter = `blur(${px(6)})`; d.style.transform = "scale(1.05)";
+    }
+    return d;
+  }
+  function dockBar(parent, wPx) {   // a Dock of plain rounded tiles (no real app icons)
+    const n = 15, sz = wPx / (n * 1.18), d = el("div", "abs dock", parent);
+    Object.assign(d.style, { width: n * sz * 1.18 + sz * 0.5 + "px", height: sz * 1.36 + "px", borderRadius: sz * 0.42 + "px" });
+    const pal = ["#3b82f6", "#22c55e", "#f59e0b", "#ef4444", "#a855f7", "#0ea5e9", "#f97316", "#14b8a6", "#e11d48", "#64748b", "#eab308", "#8b5cf6", "#10b981", "#f43f5e", "#94a3b8"];
+    for (let i = 0; i < n; i++) { const t = el("div", "abs", d); Object.assign(t.style, { width: sz + "px", height: sz + "px", borderRadius: sz * 0.24 + "px", background: `linear-gradient(160deg, ${shade(pal[i], 0.25)}, ${pal[i]})`, transform: `translate(${sz * 0.25 + i * sz * 1.18}px, ${sz * 0.18}px)` }); }
+    return { d, w: n * sz * 1.18 + sz * 0.5, h: sz * 1.36 };
+  }
+  function appWindow(parent, o, ctx, wPx) {   // {src, title, chrome: "app" | "browser" | "none", url, dark, in, speed}
+    const media = o.src ? ctx.media(o.src) : null, dark = o.dark !== false, bh = o.chrome === "none" ? 0 : wPx * 0.028;
+    const side = o.chrome === "app" ? wPx * 0.16 : 0;
+    const ch = media ? (wPx - side) * (media.h / media.w) : wPx * 0.56;
+    const box = el("div", "l3 dwin" + (dark ? " dark" : ""), parent);
+    Object.assign(box.style, { width: wPx + "px", height: bh + ch + "px", borderRadius: wPx * 0.012 + "px" });
+    if (bh) {
+      const bar = el("div", "abs dwin-bar", box); Object.assign(bar.style, { width: wPx + "px", height: bh + "px" });
+      ["#ff5f57", "#febc2e", "#28c840"].forEach((c, i) => { const dt = el("div", "abs", bar); Object.assign(dt.style, { width: bh * 0.3 + "px", height: bh * 0.3 + "px", borderRadius: "50%", background: c, transform: `translate(${bh * (0.45 + i * 0.45)}px, ${bh * 0.35}px)` }); });
+      if (o.chrome === "browser" || o.url) { const u = el("div", "abs dwin-url", bar, esc(o.url || "")); Object.assign(u.style, { width: wPx * 0.4 + "px", height: bh * 0.62 + "px", lineHeight: bh * 0.62 + "px", fontSize: bh * 0.36 + "px", borderRadius: bh + "px", transform: `translate(${wPx * 0.3}px, ${bh * 0.19}px)` }); }
+      else if (o.title) { const tt = el("div", "abs dwin-title", bar, esc(o.title)); Object.assign(tt.style, { width: wPx + "px", textAlign: "center", lineHeight: bh + "px", fontSize: bh * 0.38 + "px" }); }
+    }
+    if (side) { const sb = el("div", "abs dwin-side", box); Object.assign(sb.style, { width: side + "px", height: ch + "px", transform: `translate(0, ${bh}px)` });
+      for (let i = 0; i < 7; i++) { const r = el("div", "abs", sb); Object.assign(r.style, { width: side * (0.45 + rnd(i) * 0.35) + "px", height: bh * 0.22 + "px", borderRadius: bh + "px", background: "rgba(255,255,255,.12)", transform: `translate(${side * 0.12}px, ${bh * (0.8 + i * 0.75)}px)` }); } }
+    const content = el("div", "abs", box); Object.assign(content.style, { width: wPx - side + "px", height: ch + "px", overflow: "hidden", transform: `translate(${side}px, ${bh}px)` });
+    let video = null;
+    if (media) { const m = media.make(content); Object.assign(m.style, { width: "100%", height: "100%", objectFit: "cover", display: "block" }); if (media.video) video = { v: media.video, clipIn: o.in || 0, speed: o.speed || 1, offset: o.at || 0 }; }
+    return { box, w: wPx, h: bh + ch, content, bh, side, ch, video };
+  }
+  // camera keys that end with `rect` (fractions of a window) filling `fill` of the frame width
+  function pushTo(win, wx, wy, rect, fill) {
+    const [rx, ry, rw, rh] = rect, s = (fill * W) / (rw * win.w);
+    const px = wx - win.w / 2 + (rx + rw / 2) * win.w, py = wy - win.h / 2 + (ry + rh / 2) * win.h;
+    return { s, x: (-px * s) / W, y: (-py * s) / H, rx: 0, ry: 0, rz: 0 };
+  }
+  function burstFx(parent, n, colors, seed) {   // a puff of particles: they fly out, fall and fade
+    const ps = [];
+    for (let i = 0; i < n; i++) {
+      const d = el("div", "abs", parent), sz = (4 + rnd(seed + i * 3) * 9) * S;
+      Object.assign(d.style, { width: sz + "px", height: sz * (0.6 + rnd(seed + i) * 0.8) + "px", borderRadius: "40%", background: colors[i % colors.length], opacity: 0 });
+      const a = -Math.PI * (0.1 + rnd(seed + i * 7) * 0.8), v = (260 + rnd(seed + i * 11) * 700) * S;
+      ps.push({ d, vx: Math.cos(a) * v, vy: Math.sin(a) * v, r: rnd(seed + i * 5) * 720 });
+    }
+    return (t, x, y) => { for (const p of ps) { if (t < 0 || t > 1.1) { p.d.style.opacity = 0; continue; }
+      p.d.style.opacity = (1 - t / 1.1).toFixed(3);
+      p.d.style.transform = `translate(${(x + p.vx * t).toFixed(1)}px, ${(y + p.vy * t + 900 * S * t * t).toFixed(1)}px) rotate(${(p.r * t).toFixed(0)}deg)`; } };
+  }
+  // per-scene overlays any scene can carry: label (section label), note (spark + chip caption that reveals with the
+  // voice), stamp {text, at | word, color, rot, x, y, size} (a rubber stamp that slams on)
+  function dirOverlays(ctx) {
+    const sc = ctx.sc, out = { update() {}, cues: () => [] }, parts = [];
+    if (sc.label) {
+      const l = el("div", "abs dir-label", ctx.root, esc(sc.label)); Object.assign(l.style, { fontSize: 26 * S + "px", transform: `translate(${W * 0.045}px, ${H * 0.05}px)`, zIndex: 30 });
+      parts.push({ update(lt) { l.style.opacity = E.out3(prog(lt, 0.05, 0.25)).toFixed(3); } });
+    }
+    if (sc.note) {
+      const fs = 30 * S, box = el("div", "abs", ctx.root); box.style.zIndex = 30;
+      const sp = el("div", "abs", box, ICON.spark); Object.assign(sp.style, { width: fs * 1.1 + "px", height: fs * 1.1 + "px", transform: `translate(${W * 0.045}px, ${H * 0.055}px)` });
+      const tb = TextBlock(box, sc.note, { size: fs / S, color: "#f2f2f4", align: "left", vpos: "top", weight: 500, region: { x: W * 0.045 + fs * 1.6, y: H * 0.05, w: W * 0.6, h: fs * 2 } });
+      const times = ctx.times(tb.toks.map((t) => t.text));
+      parts.push({ update(lt, d, e) { tb.update(lt, times, e); sp.style.opacity = E.out3(prog(lt, (times[0] || { s: 0 }).s - 0.2, 0.25)).toFixed(3); } });
+    }
+    if (sc.stamp) {
+      const o = typeof sc.stamp === "string" ? { text: sc.stamp } : sc.stamp, col = o.color || "#e5383b";
+      let at = o.at; if (at == null && o.word) { const pt = voIndex(sc, ctx).part(o.word); at = pt.said ? pStart(pt) : ctx.dur * 0.5; } if (at == null) at = ctx.dur * 0.5;
+      const fs = (o.size || 130) * S, s = el("div", "abs dir-stamp", ctx.root, esc(o.text));
+      Object.assign(s.style, { fontSize: fs + "px", color: col, borderColor: col, padding: `${fs * 0.06}px ${fs * 0.22}px`, borderWidth: fs * 0.07 + "px", borderRadius: fs * 0.12 + "px", zIndex: 31, fontFamily: ANTON });
+      const sw = s.offsetWidth, sh = s.offsetHeight;
+      parts.push({ update(lt) {
+        const k = prog(lt, at, 0.16), ke = E.in3(k), after = Math.max(0, lt - at - 0.16), sh2 = after < 0.15 ? Math.sin(after * 80) * (0.15 - after) * 30 * S : 0;
+        s.style.opacity = lt < at ? 0 : 0.94;
+        s.style.transform = `translate(${(W * (0.5 + (o.x || 0)) - sw / 2 + sh2).toFixed(1)}px, ${(H * (0.5 + (o.y || 0)) - sh / 2).toFixed(1)}px) rotate(${o.rot ?? -9}deg) scale(${lerp(2.4, 1, ke).toFixed(3)})`;
+      }, cues: () => [{ t: at + 0.14, name: "boom", gain: 0.55 }] });
+    }
+    if (!parts.length) return out;
+    return { update(lt, d, e) { for (const p of parts) p.update(lt, d, e); }, cues: () => parts.flatMap((p) => (p.cues ? p.cues() : [])) };
+  }
+
+  // desktop: a wallpaper, a Dock, and app windows floating in 3D; the camera can push into one window.
+  // fields: wall ("swirl" | "dunes" | "aurora" | image path), dock (false hides), windows [{src, w, x, y, z, ry, rz, chrome, title, url, dark, in, at}],
+  //         push {win, rect [x, y, w, h] of that window, at, fill}, cam (keys), text/pos (caption)
+  B.desktop = (ctx) => {
+    const sc = ctx.sc, d = ctx.dur, vids = [];
+    const wall = wallpaper(ctx.root, sc.wall || "swirl", ctx);
+    let dk = null; if (sc.dock !== false) { dk = dockBar(ctx.root, W * 0.5); dk.d.style.zIndex = 4; }
+    const { view, world } = dirCam(ctx, 1700);
+    const wins = (sc.windows || []).map((o, i) => {
+      const win = appWindow(world, o, ctx, W * (o.w || 0.6));
+      const x = (o.x || 0) * W, y = (o.y ?? -0.02) * H;
+      win.box.style.transform = `translate3d(${x - win.w / 2}px, ${y - win.h / 2}px, ${(o.z || 0) * S}px) rotateY(${o.ry || 0}deg) rotateZ(${o.rz || 0}deg)`;
+      if (win.video) vids.push(win.video);
+      return { ...win, x, y, at: o.at ?? 0.05 + i * 0.12 };
+    });
+    const c = sc.cam, p = sc.push;
+    let keys = Array.isArray(c) ? c : [{ at: 0, rx: 10, ry: -16, rz: 2, s: 0.9, y: 0.03, blur: 6 }, { at: Math.min(0.6, d * 0.3), blur: 0, ease: "out3" }, { at: d, rx: 5, ry: -6, rz: 1, s: 1.0, y: 0 }];
+    if (p && wins[p.win || 0]) {
+      const w0 = wins[p.win || 0], end = pushTo(w0, w0.x, w0.y, p.rect || [0, 0, 1, 1], p.fill || 0.8), at = p.at ?? d * 0.45;
+      keys = keys.filter((k) => k.at < at).concat([{ at, ...keyAt(keys, at, CAM) }, { at: Math.min(d, at + (p.dur || 0.9)), ...end, ease: "inout3" }, { at: d + 0.01, ...end }]);
+    }
+    const cap = sc.text || null, tb = cap ? dirCaption(ctx, cap, { pos: sc.pos || "top", size: sc.size || "l" }) : null;
+    const times = tb ? ctx.times(tb.toks.map((t) => t.text)) : [];
+    return {
+      update(lt, dur, exitK) {
+        const k = keyAt(keys, lt, CAM);
+        world.style.transform = camTf(k);
+        wall.style.transform = `scale(${(1.04 + (k.s - 1) * 0.15).toFixed(4)}) translate(${((k.ry || 0) * 2 * S).toFixed(1)}px, 0)`;
+        if (dk) { dk.d.style.transform = `translate(${(W - dk.w) / 2}px, ${H - dk.h - H * 0.015 + Math.max(0, (k.s - 1) * H * 0.4)}px)`; dk.d.style.opacity = clamp(1.6 - k.s).toFixed(3); }
+        wins.forEach((w) => { const kk = E.out5(prog(lt, w.at, 0.6)); w.box.style.opacity = clamp(kk * 1.5).toFixed(3); });
+        setFx(view, 1 - exitK, (k.blur || 0) * S);
+        if (tb) tb.update(lt, times, exitK);
+      },
+      cues() { return [{ t: 0.05, name: "swish", gain: 0.25 }, ...(tb ? tb.cues(times) : [])]; },
+      videos: vids,
+    };
+  };
+
+  // reply: an agent app window; the reply streams in (on the words if it's said), a thinking line pulses under it.
+  // fields: intro ("Here's the script for your video:"), text (streamed), thinking ("Writing…"), wall, title, cam
+  B.reply = (ctx) => {
+    const sc = ctx.sc, d = ctx.dur, vi = voIndex(sc, ctx);
+    const wall = wallpaper(ctx.root, sc.wall || "swirl", ctx);
+    const { view, world } = dirCam(ctx, 1600);
+    const win = appWindow(world, { chrome: "app", title: sc.title || "", dark: true }, ctx, W * 0.66);
+    win.box.style.transform = `translate3d(${-win.w / 2}px, ${-win.h / 2}px, 0)`;
+    const fs = 30 * S, x0 = win.w * 0.12;
+    const intro = el("div", "abs", win.content, esc(sc.intro || "")); Object.assign(intro.style, { fontSize: fs * 0.8 + "px", color: "#cfcfd4", transform: `translate(${x0}px, ${win.ch * 0.22}px)`, whiteSpace: "pre" });
+    const body = el("div", "abs", win.content); Object.assign(body.style, { fontSize: fs * 1.05 + "px", fontWeight: 600, color: "#f4f4f6", transform: `translate(${x0}px, ${win.ch * 0.22 + fs * 1.6}px)`, width: win.w * 0.6 + "px", whiteSpace: "normal", lineHeight: 1.3 });
+    const think = el("div", "abs", win.content); think.innerHTML = `<span style="display:inline-block;width:${fs * 0.8}px;height:${fs * 0.8}px;vertical-align:-0.12em;margin-right:${fs * 0.3}px">${ICON.spark}</span>${esc(sc.thinking || "Writing…")}`;
+    Object.assign(think.style, { fontSize: fs * 0.75 + "px", color: "#D97757", whiteSpace: "pre" });
+    const pt = vi.part(sc.text || "", 0.3, 9);
+    const keys = Array.isArray(sc.cam) ? sc.cam : [{ at: 0, rx: 12, ry: 18, rz: -2, s: 0.82, x: 0.03, blur: 6 }, { at: Math.min(0.5, d * 0.25), blur: 0, ease: "out3" },
+      { at: Math.max(Math.min(0.5, d * 0.25) + 0.01, pStart(pt) - 0.1), rx: 6, ry: 10, rz: -1, s: 0.9, x: 0.01 },
+      { at: d, ...pushTo(win, 0, 0, [0.1, 0.18, 0.62, 0.3], 0.72), ease: "inout3" }];
+    return {
+      update(lt, dur, exitK) {
+        const k = keyAt(keys, lt, CAM); world.style.transform = camTf(k);
+        body.textContent = typedAt(pt, lt);
+        think.style.transform = `translate(${x0}px, ${win.ch * 0.22 + fs * 1.6 + body.offsetHeight + fs * 0.7}px)`;
+        think.style.opacity = (0.55 + 0.45 * Math.sin(lt * 6) ** 2).toFixed(3);
+        setFx(view, 1 - exitK, (k.blur || 0) * S);
+      },
+      cues() { return [{ t: 0.05, name: "swish", gain: 0.25 }]; },
+    };
+  };
+
+  // panel: the product's own UI acted out on the words. A preview on the left; on the right a checklist that ticks
+  // as each item is said, a slider the cursor drags, a toggle it clicks; an idea typed below and sent, then the
+  // caption shows on the preview.
+  // fields: src (preview), title ("WHAT IT DOES"), checks [..], bring ("YOU BRING"), slider {label, right, from, to, word | at},
+  //         toggle {options [a, b], pick, word | at}, prompt (typed), placeholder, caption (on the preview after sending), color
+  B.panel = (ctx) => {
+    const sc = ctx.sc, d = ctx.dur, vi = voIndex(sc, ctx), acc = sc.color || theme.accent, vids = [];
+    const { view, world } = dirCam(ctx, 1700);
+    const PW = W * 0.9, fs = 34 * S, gap = fs;
+    const root = el("div", "l3 pnl", world);
+    const media = ctx.media(sc.src), mw = PW * 0.64, mh = mw * (media.h / media.w);
+    const prevBox = el("div", "abs pnl-prev", root); Object.assign(prevBox.style, { width: mw + "px", height: mh + "px", borderRadius: fs * 0.5 + "px", transform: `translate(${gap}px, ${gap}px)` });
+    const m = media.make(prevBox); Object.assign(m.style, { width: "100%", height: "100%", objectFit: "cover", display: "block" });
+    if (media.video) vids.push({ v: media.video, clipIn: sc.in || 0, speed: sc.speed || 1 });
+    const capEl = el("div", "abs", prevBox, esc(sc.caption || "")); Object.assign(capEl.style, { width: "100%", textAlign: "center", bottom: mh * 0.12 + "px", top: "auto", fontSize: fs * 1.4 + "px", color: "#fff", textShadow: "0 2px 18px rgba(0,0,0,.6)", opacity: 0 });
+    const prog0 = el("div", "abs", prevBox); Object.assign(prog0.style, { height: 3 * S + "px", top: mh - 3 * S + "px", background: acc, width: 0 });
+    const cx = gap * 2 + mw, cw = PW - cx - gap;
+    const col = el("div", "abs", root); col.style.transform = `translate(${cx}px, ${gap}px)`;
+    const small = (t, y) => { const e = el("div", "abs pnl-small", col, esc(t)); Object.assign(e.style, { fontSize: fs * 0.62 + "px", transform: `translate(0, ${y}px)` }); return e; };
+    small(sc.title || "WHAT IT DOES", 0);
+    const checks = (sc.checks || []).map((t, i) => {
+      const r = el("div", "abs", col); r.style.transform = `translate(0, ${fs * (1.3 + i * 1.35)}px)`;
+      const dot = el("div", "abs", r); Object.assign(dot.style, { width: fs * 0.8 + "px", height: fs * 0.8 + "px", borderRadius: "50%", boxShadow: `inset 0 0 0 ${1.5 * S}px #55565c` });
+      const tk = el("div", "abs", dot, `<svg viewBox="0 0 24 24" width="100%" height="100%"><path d="M6 12.5l4 4 8-9" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>`); tk.style.cssText += ";width:100%;height:100%;opacity:0";
+      const lb = el("div", "abs", r, esc(t)); Object.assign(lb.style, { fontSize: fs * 0.8 + "px", color: "#d4d4d8", whiteSpace: "nowrap", transform: `translate(${fs * 1.2}px, ${-fs * 0.05}px)` });
+      const pt = vi.part(t), at = pt.said ? pStart(pt) : 0.3 + i * 0.35;
+      return { dot, tk, at };
+    });
+    let y = fs * (1.6 + checks.length * 1.35);
+    if (sc.bring !== "" && (sc.bring || sc.slider || sc.toggle)) { small(sc.bring || "YOU BRING", y); y += fs * 1.3; }
+    let slider = null;
+    if (sc.slider) {
+      const o = sc.slider, sl = el("div", "abs", col); sl.style.transform = `translate(0, ${y}px)`;
+      el("div", "abs pnl-lab", sl, esc(o.label || "")).style.fontSize = fs * 0.75 + "px";
+      if (o.right) { const rr = el("div", "abs pnl-small", sl, esc(o.right)); Object.assign(rr.style, { fontSize: fs * 0.62 + "px", left: "auto", right: -cw + "px" }); }
+      const tr = el("div", "abs", sl); Object.assign(tr.style, { width: cw + "px", height: 4 * S + "px", borderRadius: 4 * S + "px", background: "#3a3b40", transform: `translate(0, ${fs * 1.25}px)` });
+      const fill = el("div", "abs", sl); Object.assign(fill.style, { height: 4 * S + "px", borderRadius: 4 * S + "px", background: acc, transform: `translate(0, ${fs * 1.25}px)` });
+      const kn = el("div", "abs", sl); Object.assign(kn.style, { width: fs * 0.8 + "px", height: fs * 0.8 + "px", borderRadius: "50%", background: "#fff", boxShadow: "0 2px 8px rgba(0,0,0,.4)" });
+      const pt = o.word ? vi.part(o.word) : null, at = o.at ?? (pt && pt.said ? pStart(pt) : d * 0.6);
+      slider = { kn, fill, at, from: o.from ?? 0.15, to: o.to ?? 0.92, y: y + fs * 1.25, w: cw };
+      y += fs * 2.2;
+    }
+    let toggle = null;
+    if (sc.toggle) {
+      const o = sc.toggle, opts = (o.options || ["Regular", "Bold"]).map((t, i) => {
+        const b = el("div", "abs pnl-tog", col, esc(t)); Object.assign(b.style, { fontSize: fs * 0.66 + "px", padding: `${fs * 0.3}px ${fs * 0.7}px`, borderRadius: fs * 0.3 + "px", fontWeight: i ? 700 : 500 });
+        return b; });
+      let xx = 0; opts.forEach((b) => { b.style.transform = `translate(${xx}px, ${y}px)`; b._x = xx; xx += b.offsetWidth + fs * 0.5; });
+      const pt = o.word ? vi.part(o.word) : null, at = o.at ?? (pt && pt.said ? pStart(pt) : d * 0.75);
+      toggle = { opts, at, pick: o.pick ?? 1, y };
+      y += fs * 2;
+    }
+    const PH = Math.max(mh, y) + gap * 2;
+    const pr = vi.part(sc.prompt || "", 0.4);
+    const sendAt = sc.prompt ? pEnd(pr) + 0.2 : Infinity;
+    const bar = el("div", "abs pnl-bar", root); const bh = fs * 2;
+    Object.assign(bar.style, { width: PW + "px", height: bh + "px", borderRadius: fs * 0.5 + "px", transform: `translate(0, ${PH + fs * 0.6}px)` });
+    const field = el("div", "abs", bar); Object.assign(field.style, { fontSize: fs * 0.8 + "px", lineHeight: bh + "px", whiteSpace: "pre", transform: `translate(${fs}px, 0)` });
+    const caret = caretEl(bar, fs);
+    const snd = el("div", "abs", bar, ICON.up); Object.assign(snd.style, { width: fs * 1.1 + "px", height: fs * 1.1 + "px", borderRadius: "50%", background: acc, padding: fs * 0.2 + "px", boxSizing: "border-box", transform: `translate(${PW - fs * 1.6}px, ${(bh - fs * 1.1) / 2}px)` });
+    Object.assign(root.style, { width: PW + "px", height: PH + "px", borderRadius: fs * 0.7 + "px" });
+    const TH = PH + fs * 0.6 + bh;
+    root.style.transform = `translate3d(${-PW / 2}px, ${-TH / 2}px, 0)`;
+    const cur = el("div", "abs cursor", ctx.root, `<svg width="${34 * S}" height="${34 * S}" viewBox="0 0 24 24"><path d="M4 2l15 10-7 1.4L8.6 21z" fill="#fff" stroke="#000" stroke-width="1.4"/></svg>`); cur.style.zIndex = 25;
+    const keys = Array.isArray(sc.cam) ? sc.cam : [{ at: 0, rx: 14, ry: -10, s: 0.9, y: 0.04, blur: 8 }, { at: Math.min(0.6, d * 0.3), rx: 6, ry: -4, s: 1, y: 0, blur: 0, ease: "out5" }, { at: d, rx: 3, ry: -2, s: 1.04, y: 0 }];
+    return {
+      update(lt, dur, exitK) {
+        const k = keyAt(keys, lt, CAM); world.style.transform = camTf(k);
+        checks.forEach((c) => { const kk = E.back(prog(lt, c.at, 0.3)); c.dot.style.background = lt >= c.at ? acc : "transparent"; c.dot.style.boxShadow = lt >= c.at ? "none" : `inset 0 0 0 ${1.5 * S}px #55565c`; c.tk.style.opacity = clamp(kk).toFixed(3); c.dot.style.transform = `scale(${lt >= c.at ? lerp(0.6, 1, kk).toFixed(3) : 1})`; });
+        let cx2 = null, cy2 = null, click = false;
+        // the cursor's screen position is approximate (the panel sits nearly flat to the camera at that point)
+        const toScreen = (lx, ly) => [W / 2 + (k.x || 0) * W + (lx - PW / 2) * (k.s ?? 1), H / 2 + (k.y || 0) * H + (ly - TH / 2) * (k.s ?? 1)];
+        if (slider) {
+          const kk = E.inout3(prog(lt, slider.at, 0.7)), v = lerp(slider.from, slider.to, kk);
+          slider.kn.style.transform = `translate(${v * slider.w - 0.4 * fs}px, ${fs * 1.25 - 0.4 * fs + 2 * S}px)`;
+          slider.fill.style.width = v * slider.w + "px";
+          if (lt > slider.at - 0.5 && lt < slider.at + 1.0) [cx2, cy2] = toScreen(cx + v * slider.w, gap + slider.y);
+        }
+        if (toggle) {
+          const on = lt >= toggle.at;
+          toggle.opts.forEach((b, i) => { const sel = on ? i === toggle.pick : i !== toggle.pick; b.style.background = sel ? acc : "transparent"; b.style.color = sel ? "#fff" : "#bdbdc3"; });
+          if (lt > toggle.at - 0.5 && lt < toggle.at + 0.6) { const b = toggle.opts[toggle.pick]; [cx2, cy2] = toScreen(cx + b._x + b.offsetWidth / 2, gap + toggle.y + fs * 0.7); click = Math.abs(lt - toggle.at) < 0.12; }
+          capEl.style.fontWeight = on ? 800 : 500;
+        }
+        if (cx2 != null) { cur.style.opacity = 1; cur.style.transform = `translate(${cx2.toFixed(1)}px, ${cy2.toFixed(1)}px) scale(${click ? 0.85 : 1})`; } else cur.style.opacity = 0;
+        const sent = lt >= sendAt, txt = sent ? "" : typedAt(pr, lt), typing = lt >= pStart(pr) && !sent;
+        field.textContent = txt || (sent ? "Reply…" : sc.placeholder || "Describe your idea…");
+        field.style.color = txt ? "#f2f2f4" : "#7d7e85";
+        caret.style.opacity = typing && (txt || Math.floor(lt * 2.2) % 2 === 0) ? 1 : 0;
+        caret.style.transform = `translate(${fs + (txt ? field.offsetWidth + 2 * S : 0)}px, ${fs * 0.5}px)`;
+        capEl.style.opacity = E.out3(prog(lt, sendAt + 0.3, 0.4)).toFixed(3);
+        prog0.style.width = (clamp(lt / dur) * mw).toFixed(1) + "px";
+        setFx(view, 1 - exitK, (k.blur || 0) * S);
+      },
+      cues() { return [...checks.map((c) => ({ t: c.at, name: "click", gain: 0.3 })), ...(toggle ? [{ t: toggle.at, name: "click", gain: 0.5 }] : []), ...typeCues(sc.prompt ? pr : null), ...(sendAt < d ? [{ t: sendAt, name: "pop", gain: 0.4 }] : [])]; },
+      videos: vids,
+    };
+  };
+
+  // chapters: a fast feature montage. One card per item with a section label; cards change with a glass shatter,
+  // a wipe or a blur. items [{label, src, text (typed big over the card), word (a big word that reveals letter by letter),
+  //   glass {text, slider} (a frosted card), code {kicker, title, lines}, fx ("shatter" | "wipe" | "blur"), dur}]
+  B.chapters = (ctx) => {
+    const sc = ctx.sc, d = ctx.dur, vids = [], items = sc.items || [];
+    const CW = W * 0.62, CH = CW * 9 / 16, X = (W - CW) / 2, Y = (H - CH) / 2 + H * 0.03;
+    const total = items.reduce((a, it) => a + (it.dur || 1), 0);
+    let t0 = 0;
+    const cards = items.map((it, i) => {
+      const at = t0, du = ((it.dur || 1) / total) * d; t0 += du;
+      const card = el("div", "abs chp-card", ctx.root);
+      Object.assign(card.style, { width: CW + "px", height: CH + "px", borderRadius: 18 * S + "px", transform: `translate(${X}px, ${Y}px)` });
+      const fill = (inner) => { Object.assign(inner.style, { width: "100%", height: "100%", objectFit: "cover", display: "block" }); };
+      if (it.src) { const md = ctx.media(it.src), m = md.make(card); fill(m); if (md.video) vids.push({ v: md.video, clipIn: it.in || 0, speed: it.speed || 1, offset: at }); }
+      let typer = null;
+      if (it.code) {
+        card.style.background = "linear-gradient(135deg, #17161a, #0e0d10)";
+        const c = it.code, fs = CH * 0.052;
+        const k = el("div", "abs", card, esc(c.kicker || "")); Object.assign(k.style, { fontSize: fs * 0.7 + "px", color: "#cfcfd4", transform: `translate(${CW * 0.06}px, ${CH * 0.12}px)` });
+        const tt = el("div", "abs", card, esc(c.title || "")); Object.assign(tt.style, { fontSize: fs * 2.3 + "px", fontFamily: ANTON, color: "#f0715a", transform: `translate(${CW * 0.06}px, ${CH * 0.17}px)`, whiteSpace: "pre" });
+        const kw = /\b(const|let|return|function|await|new|for|if)\b/g;
+        (c.lines || []).forEach((ln, j) => { const e = el("div", "abs chp-code", card); e.innerHTML = esc(ln).replace(/(&quot;|")(.*?)\1/g, '<i class="s">"$2"</i>').replace(kw, '<i class="k">$1</i>').replace(/\.(\w+)\(/g, '.<i class="f">$1</i>(');
+          Object.assign(e.style, { fontSize: fs * 1.05 + "px", transform: `translate(${CW * 0.06 + (j && j < c.lines.length - 1 ? fs * 1.6 : 0)}px, ${CH * (0.42 + j * 0.115)}px)` }); });
+        const streak = el("div", "abs", card); Object.assign(streak.style, { width: CW * 1.4 + "px", height: CH * 0.08 + "px", background: "linear-gradient(90deg, transparent, rgba(240,113,90,.35), transparent)", transform: `translate(${-CW * 0.2}px, ${CH * 0.72}px) rotate(-8deg)`, filter: `blur(${6 * S}px)` });
+      }
+      if (it.glass) {
+        const g = el("div", "layer", card); g.style.background = "radial-gradient(ellipse 60% 55% at 20% 25%, #7a5cff, transparent 70%), radial-gradient(ellipse 65% 60% at 85% 75%, #2070ff, transparent 70%), linear-gradient(135deg, #1b1447, #0a1b4d)";
+        const gc = el("div", "abs chp-glass", card); Object.assign(gc.style, { width: CW * 0.56 + "px", height: CH * 0.44 + "px", borderRadius: 18 * S + "px", transform: `translate(${CW * 0.22}px, ${CH * 0.26}px)` });
+        const tx = el("div", "abs", gc); Object.assign(tx.style, { fontSize: CH * 0.07 + "px", color: "#111", fontWeight: 600, transform: `translate(${CW * 0.03}px, ${CH * 0.08}px)`, whiteSpace: "pre" });
+        const trk = el("div", "abs", gc); Object.assign(trk.style, { width: CW * 0.44 + "px", height: 6 * S + "px", borderRadius: 6 * S + "px", background: "linear-gradient(90deg,#2f6bff,#5aa0ff)", transform: `translate(${CW * 0.03}px, ${CH * 0.27}px)` });
+        const kn = el("div", "abs", gc); Object.assign(kn.style, { width: 26 * S + "px", height: 26 * S + "px", borderRadius: "50%", background: "#fff", boxShadow: "0 2px 10px rgba(0,0,0,.25)" });
+        typer = (lt) => { const kk = clamp((lt - at - 0.1) / Math.max(0.2, du * 0.7)); tx.textContent = it.glass.text.slice(0, Math.ceil(it.glass.text.length * kk)); kn.style.transform = `translate(${CW * 0.03 + CW * 0.44 * lerp(0.55, 0.92, E.inout3(kk)) - 13 * S}px, ${CH * 0.27 - 10 * S}px)`; };
+      }
+      if (it.word) {
+        if (!it.src && !it.glass) card.style.background = "radial-gradient(ellipse 70% 60% at 20% 20%, #6d5cff, transparent 70%), linear-gradient(135deg, #2a1f7a, #0f2a8a)";
+        const w = el("div", "abs", card); Object.assign(w.style, { fontSize: CH * 0.2 + "px", fontWeight: 700, color: "#fff", letterSpacing: "-0.03em", whiteSpace: "pre", transform: `translate(${CW * 0.08}px, ${CH * 0.26}px)` });
+        const spans = it.word.split("").map((ch) => { const s = el("span", "", w, esc(ch)); s.style.display = "inline-block"; return s; });
+        typer = (lt) => spans.forEach((s, j) => { const kk = E.out3(prog(lt, at + 0.08 + j * Math.min(0.07, du * 0.6 / spans.length), 0.25)); s.style.opacity = kk.toFixed(3); s.style.transform = `translateY(${((1 - kk) * 20 * S).toFixed(1)}px)`; s.style.filter = kk < 0.98 ? `blur(${((1 - kk) * 10 * S).toFixed(1)}px)` : "none"; });
+      }
+      if (it.text) {
+        const tx = el("div", "abs", card); Object.assign(tx.style, { fontSize: CH * 0.13 + "px", fontFamily: ANTON, color: it.textColor || "#111", whiteSpace: "pre", bottom: CH * 0.06 + "px", top: "auto", left: CW * 0.05 + "px" });
+        const prev = typer; typer = (lt) => { if (prev) prev(lt); tx.textContent = it.text.slice(0, Math.ceil(it.text.length * clamp((lt - at - 0.15) / Math.max(0.2, du * 0.55)))); };
+      }
+      const lab = el("div", "abs dir-label", ctx.root, esc(it.label || "")); Object.assign(lab.style, { fontSize: 24 * S + "px", transform: `translate(${X}px, ${Y - 40 * S}px)` });
+      return { card, lab, at, du, it, typer, fx: it.fx || ["shatter", "wipe", "blur"][i % 3] };
+    });
+    // glass shatter: the outgoing card is cut into triangles (copies of it, each clipped) that fly apart in 3D
+    cards.forEach((c, i) => {
+      if (c.fx !== "shatter" || i === cards.length - 1) return;
+      c.shards = [];
+      const gx = 4, gy = 3;
+      for (let a = 0; a < gx; a++) for (let b = 0; b < gy; b++) for (let tri = 0; tri < 2; tri++) {
+        const x0 = (a / gx) * 100, x1 = ((a + 1) / gx) * 100, y0 = (b / gy) * 100, y1 = ((b + 1) / gy) * 100;
+        const j1 = (rnd(a * 9 + b) - 0.5) * 8, poly = tri ? `${x0}% ${y0}%, ${x1}% ${y0 + j1}%, ${x0}% ${y1}%` : `${x1}% ${y0 + j1}%, ${x1}% ${y1}%, ${x0}% ${y1}%`;
+        const sh = c.card.cloneNode(true); ctx.root.appendChild(sh);
+        sh.style.clipPath = `polygon(${poly})`; sh.style.opacity = 0;
+        const cxp = ((a + 0.5) / gx - 0.5), cyp = ((b + 0.5) / gy - 0.5), q = a * 7 + b * 3 + tri;
+        c.shards.push({ sh, vx: cxp * W * (0.6 + rnd(q) * 0.6), vy: cyp * H * (0.6 + rnd(q + 1) * 0.6) + H * 0.15, rz: (rnd(q + 2) - 0.5) * 120, rx: (rnd(q + 3) - 0.5) * 140 });
+      }
+    });
+    const T = 0.3;
+    return {
+      update(lt, dur, exitK) {
+        cards.forEach((c, i) => {
+          const end = c.at + c.du, next = cards[i + 1];
+          const prev = cards[i - 1], early = prev ? T : 0, on = lt >= c.at - early && lt < end + (next ? 0 : 99);
+          let op = on ? 1 : 0, tfm = `translate(${X}px, ${Y}px)`, filt = "none";
+          if (prev && prev.fx === "blur" && lt < c.at) op *= prog(lt, c.at - T, T);   // a blur change cross-fades
+          if (i === 0) { const k = E.out5(prog(lt, 0, 0.5)); op *= k; tfm = `translate(${X}px, ${Y + (1 - k) * 60 * S}px) scale(${lerp(0.94, 1, k)})`; }
+          if (next && lt >= end - T && lt < end) {   // the change to the next card
+            const k = prog(lt, end - T, T);
+            if (c.fx === "wipe") { c.card.style.clipPath = `inset(0 0 0 ${(k * 100).toFixed(1)}%)`; next.card.style.display = "block"; }
+            else if (c.fx === "blur") { filt = `blur(${(k * 24 * S).toFixed(1)}px)`; op *= 1 - k; tfm += ` scale(${lerp(1, 1.08, k)})`; }
+            else if (c.fx === "shatter") op = 0;
+          } else c.card.style.clipPath = "none";
+          c.card.style.opacity = op.toFixed(3); c.card.style.transform = tfm; c.card.style.filter = filt;
+          c.card.style.zIndex = lt < c.at ? 1 : 2;   // the next card waits underneath during a change
+          if (c.shards) c.shards.forEach((s) => {
+            const k = prog(lt, end - T, T + 0.25);
+            if (lt < end - T || k >= 1) { s.sh.style.opacity = 0; return; }
+            const e = E.out3(k);
+            s.sh.style.opacity = (1 - k * k).toFixed(3); s.sh.style.zIndex = 4;
+            s.sh.style.transform = `translate(${(X + s.vx * e).toFixed(1)}px, ${(Y + s.vy * e).toFixed(1)}px) perspective(${1200 * S}px) rotateX(${(s.rx * e).toFixed(1)}deg) rotateZ(${(s.rz * e).toFixed(1)}deg) scale(${lerp(1, 1.1, e).toFixed(3)})`;
+          });
+          const lk = lt >= c.at && lt < end ? 1 : 0; c.lab.style.opacity = lk;
+          if (c.typer && lt >= c.at - T - 0.05 && lt < end) c.typer(lt);
+        });
+      },
+      cues() { return cards.slice(0, -1).filter((c) => c.fx === "shatter").map((c) => ({ t: c.at + c.du - T, name: "boom", gain: 0.35 })); },
+      videos: vids,
+    };
+  };
+
+  // watch: a video page in a browser on a wallpaper. The camera pushes in under the player and the line types into
+  // the comment field as it's said; a file card pops in beside it.
+  // fields: src (the video), title, channel, subs, line (typed), doc {title, sub} (the card that pops), wall, items [srcs] (sidebar thumbs), url
+  B.watch = (ctx) => {
+    const sc = ctx.sc, d = ctx.dur, vi = voIndex(sc, ctx), vids = [];
+    const wall = wallpaper(ctx.root, sc.wall || "dunes", ctx);
+    const dk = dockBar(ctx.root, W * 0.46);
+    const { view, world } = dirCam(ctx, 1700);
+    const BW = W * 0.78, bh = BW * 0.028, PWd = BW * 0.66, PHt = PWd * 9 / 16, pad = BW * 0.025, fs = BW * 0.016;
+    const page = el("div", "l3 wpage", world);
+    const BH = bh + pad + PHt + fs * 10;
+    Object.assign(page.style, { width: BW + "px", height: BH + "px", borderRadius: BW * 0.01 + "px" });
+    const bar = el("div", "abs wpage-bar", page); Object.assign(bar.style, { width: BW + "px", height: bh + "px" });
+    ["#ff5f57", "#febc2e", "#28c840"].forEach((c, i) => { const dt = el("div", "abs", bar); Object.assign(dt.style, { width: bh * 0.3 + "px", height: bh * 0.3 + "px", borderRadius: "50%", background: c, transform: `translate(${bh * (0.45 + i * 0.45)}px, ${bh * 0.35}px)` }); });
+    const url = el("div", "abs wpage-url", bar, esc(sc.url || "")); Object.assign(url.style, { width: BW * 0.4 + "px", height: bh * 0.62 + "px", lineHeight: bh * 0.62 + "px", fontSize: bh * 0.36 + "px", borderRadius: bh + "px", transform: `translate(${BW * 0.3}px, ${bh * 0.19}px)` });
+    const pl = el("div", "abs", page); Object.assign(pl.style, { width: PWd + "px", height: PHt + "px", borderRadius: fs * 0.7 + "px", overflow: "hidden", background: "#000", transform: `translate(${pad}px, ${bh + pad}px)` });
+    if (sc.src) { const md = ctx.media(sc.src), m = md.make(pl); Object.assign(m.style, { width: "100%", height: "100%", objectFit: "cover", display: "block" }); if (md.video) vids.push({ v: md.video, clipIn: sc.in || 0, speed: sc.speed || 1 }); }
+    const prg = el("div", "abs", pl); Object.assign(prg.style, { height: 4 * S + "px", top: PHt - 4 * S + "px", background: "#e5383b" });
+    const sideX = pad * 2 + PWd, sideW = BW - sideX - pad;
+    (sc.items || [0, 1, 2, 3, 4]).forEach((it, i) => {
+      const th = el("div", "abs", page); const tw = sideW * 0.45, thh = tw * 9 / 16;
+      Object.assign(th.style, { width: tw + "px", height: thh + "px", borderRadius: fs * 0.4 + "px", overflow: "hidden", background: `hsl(${(i * 47) % 360} 25% 82%)`, transform: `translate(${sideX}px, ${bh + pad + i * (thh + fs * 0.8)}px)` });
+      if (typeof it === "string") { const m = ctx.media(it).make(th); Object.assign(m.style, { width: "100%", height: "100%", objectFit: "cover" }); }
+      [0.9, 0.6].forEach((wf, j) => { const ln = el("div", "abs", page); Object.assign(ln.style, { width: (sideW - tw - fs) * wf + "px", height: fs * 0.5 + "px", borderRadius: fs + "px", background: "#d8d8dc", transform: `translate(${sideX + tw + fs * 0.6}px, ${bh + pad + i * (thh + fs * 0.8) + fs * (0.3 + j * 0.9)}px)` }); });
+    });
+    const y1 = bh + pad + PHt + fs * 0.9;
+    const title = el("div", "abs", page, esc(sc.title || "")); Object.assign(title.style, { fontSize: fs * 1.25 + "px", fontWeight: 700, color: "#0f0f10", transform: `translate(${pad}px, ${y1}px)`, whiteSpace: "pre" });
+    const ch = el("div", "abs", page); ch.style.transform = `translate(${pad}px, ${y1 + fs * 2.2}px)`;
+    const av = el("div", "abs orb", ch); Object.assign(av.style, { width: fs * 2.2 + "px", height: fs * 2.2 + "px", borderRadius: "50%" });
+    const nm = el("div", "abs", ch); nm.innerHTML = `<div style="font-weight:700;color:#0f0f10;font-size:${fs}px">${esc(sc.channel || brand.name)}</div><div style="color:#606066;font-size:${fs * 0.8}px;margin-top:${fs * 0.2}px">${esc(sc.subs || "")}</div>`; nm.style.transform = `translate(${fs * 2.8}px, ${fs * 0.1}px)`; nm.style.whiteSpace = "pre";
+    const sub = el("div", "abs", ch, "Subscribe"); Object.assign(sub.style, { background: "#0f0f10", color: "#fff", fontWeight: 600, fontSize: fs * 0.85 + "px", padding: `${fs * 0.5}px ${fs * 1.1}px`, borderRadius: fs * 2 + "px", transform: `translate(${fs * 11}px, ${fs * 0.15}px)` });
+    const lineY = y1 + fs * 5.4;
+    const field = el("div", "abs", page); Object.assign(field.style, { fontSize: fs * 1.6 + "px", fontWeight: 600, color: "#0f0f10", whiteSpace: "pre", transform: `translate(${pad}px, ${lineY}px)` });
+    const caret = caretEl(page, fs * 1.8); caret.style.background = "#0f0f10";
+    const ln = vi.part(sc.line || "", d * 0.4, 12);
+    let doc = null;
+    if (sc.doc) { doc = el("div", "abs wdoc", page); doc.innerHTML = `<div class="t">${esc(sc.doc.title || "SKILL.md")}</div><div class="n">${esc(sc.doc.sub || "")}</div><div class="r"></div><div class="r"></div><div class="r s"></div>`; Object.assign(doc.style, { width: fs * 4.4 + "px", height: fs * 5.6 + "px", fontSize: fs * 0.55 + "px" }); }
+    page.style.transform = `translate3d(${-BW / 2}px, ${-BH / 2 - H * 0.03}px, 0)`;
+    const pageWin = { w: BW, h: BH };
+    const pushAt = Math.max(0.6, pStart(ln) - 0.7);
+    const end = pushTo(pageWin, 0, -H * 0.03, [0, (lineY - fs * 2) / BH, 0.5, fs * 6 / BH], 0.62);
+    const keys = Array.isArray(sc.cam) ? sc.cam : [{ at: 0, rx: 6, ry: -8, s: 0.94, blur: 6 }, { at: Math.min(0.5, d * 0.2), blur: 0, ease: "out3" }, { at: pushAt, rx: 3, ry: -4, s: 0.98 }, { at: Math.min(d, pushAt + 0.9), ...end, rx: 4, ry: -6, ease: "inout3" }, { at: d + 0.01, ...end, rx: 4, ry: -6 }];
+    const docAt = pEnd(ln) + 0.15;
+    return {
+      update(lt, dur, exitK) {
+        const k = keyAt(keys, lt, CAM); world.style.transform = camTf(k);
+        dk.d.style.transform = `translate(${(W - dk.w) / 2}px, ${H - dk.h - H * 0.015}px)`; dk.d.style.opacity = clamp(1.8 - k.s * 1.1).toFixed(3);
+        wall.style.transform = `scale(${(1.04 + (k.s - 1) * 0.1).toFixed(4)})`;
+        prg.style.width = (PWd * clamp(0.75 + lt / 60)).toFixed(1) + "px";
+        const txt = typedAt(ln, lt); field.textContent = txt;
+        caret.style.opacity = lt < docAt && (txt || Math.floor(lt * 2.2) % 2 === 0) ? 1 : 0;
+        caret.style.transform = `translate(${pad + field.offsetWidth + 3 * S}px, ${lineY + fs * 0.1}px)`;
+        if (doc) { const kk = E.back(prog(lt, docAt, 0.4)); doc.style.opacity = clamp(kk * 2).toFixed(3); doc.style.transform = `translate(${pad + field.offsetWidth + fs * 1.5}px, ${lineY - fs * 1.8}px) rotate(${lerp(-14, 6, clamp(kk))}deg) scale(${lerp(0.4, 1, kk).toFixed(3)})`; }
+        setFx(view, 1 - exitK, (k.blur || 0) * S);
+      },
+      cues() { return [...typeCues(ln), ...(doc ? [{ t: docAt, name: "pop", gain: 0.5 }] : [])]; },
+      videos: vids,
+    };
+  };
   async function preload(src) {
     if (!src || mediaCache[src]) return;
     if (isVideo(src)) {
@@ -1879,7 +2884,7 @@
     P = data.plan; BASE = data.base.endsWith("/") ? data.base : data.base + "/";
     [W, H] = FORMATS[P.format || "16:9"];
     S = Math.min(W, H) / 1080;
-    theme = Object.assign({ accent: "#0DDD4B", dark: "#000000", light: "#FDFDFD", ink: "#0B0B0C", paper: "#ECEDF1", dotColor: "#E4E4E7" }, P.theme || {});
+    theme = Object.assign({ accent: "#0DDD4B", dark: P.look === "director" ? "#0a0a0c" : "#000000", light: "#FDFDFD", ink: "#0B0B0C", paper: "#ECEDF1", dotColor: "#E4E4E7" }, P.theme || {});
     brand = Object.assign({ name: "Product" }, P.brand || {});
     blurK = P.look === "clean" ? 0 : 1;
     const mo = theme.motion || {};   // a measured style's motion (style-study): reveal length, easing, blur, lift, exits
@@ -1911,9 +2916,14 @@
     await Promise.all(["400", "500", "600", "700"].map((w) => document.fonts.load(`${w} 100px "${theme.font || "Inter Tight"}"`)));
     await document.fonts.load(`italic 400 100px "Instrument Serif"`);
     await document.fonts.load(`400 100px "JetBrains Mono"`);
+    await document.fonts.load(`400 100px "Anton"`).catch(() => {});
     await document.fonts.ready;
     const srcs = new Set();
-    for (const sc of P.scenes) { if (sc.src) srcs.add(sc.src); if (sc.type === "store") { srcs.add(sc.icon || (P.brand || {}).mark); srcs.add(sc.badge || "assets/badge.svg"); } if (sc.pane && sc.pane.src) srcs.add(sc.pane.src); for (const it of sc.items || []) if (it.src) srcs.add(it.src); }
+    for (const sc of P.scenes) { if (sc.src) srcs.add(sc.src); if (sc.type === "store") { srcs.add(sc.icon || (P.brand || {}).mark); srcs.add(sc.badge || "assets/badge.svg"); } if (sc.pane && sc.pane.src) srcs.add(sc.pane.src); if (sc.screen && sc.screen.src) srcs.add(sc.screen.src); if (sc.result && sc.result.src) srcs.add(sc.result.src);
+      for (const o of [...(sc.props || []), ...(sc.windows || [])]) if (o.src) srcs.add(o.src);
+      for (const x of [...(sc.collage || []), ...(sc.type === "watch" ? (sc.items || []).filter((x) => typeof x === "string") : [])]) srcs.add(x);
+      if (sc.attach && sc.attach.src) srcs.add(sc.attach.src); if (sc.logo) srcs.add(sc.logo);
+      if (sc.wall && /\.(png|jpe?g|webp|mp4|mov|webm)$/i.test(sc.wall)) srcs.add(sc.wall); for (const it of sc.items || []) if (it.src) srcs.add(it.src); }
     await Promise.all([...srcs].map(preload));
     const TL = data.timeline && data.timeline.scenes && data.timeline.scenes.length === P.scenes.length ? data.timeline : estimate(P);
     if (data.timeline && TL !== data.timeline) console.warn("timeline does not match the plan's scenes; using an estimate");
@@ -1936,8 +2946,9 @@
           return mapTimes(tokens, ws, (tl.vo_start ?? tl.start) - tl.start, (tl.vo_end ?? tl.end) - tl.start);
         } };
       if (!B[sc.type]) throw new Error(`scene ${i}: unknown type "${sc.type}"`);
-      const inst = B[sc.type](ctx);
-      return { i, sc, node, layer, glow, start: tl.start, end: tl.end, dur, inst };
+      const inst0 = B[sc.type](ctx), ov = dirOverlays(ctx);
+      const inst = { ...inst0, update(lt, d2, e) { inst0.update(lt, d2, e); ov.update(lt, d2, e); }, cues(d2) { return [...(inst0.cues ? inst0.cues(d2) : []), ...ov.cues()]; } };
+      return { i, sc, node, layer, glow, start: tl.start, end: tl.end, dur, inst, whip: hblur(node) };
     });
     await Promise.all(videos.map((v) => (v.readyState >= 2 ? 0 : new Promise((ok) => { v.onloadeddata = ok; v.onerror = ok; }))));
     // first paint of every scene (measures widths), then hide
@@ -1961,7 +2972,10 @@
     return { W, H, duration: TL.duration, estimated: !!TL.estimated, scenes: scenes.map((s) => ({ type: s.sc.type, start: s.start, end: s.end })) };
   };
 
-  const OUT = { blur: 0.24, zoom: 0.3, slide: 0.3, fade: 0.3, cut: 0 };
+  const OUT = { blur: 0.24, zoom: 0.3, slide: 0.3, fade: 0.3, cut: 0, whip: 0, dive: 0 };
+  const DIVE = 0.34, FROM = 0.85;
+  const WHIP = 0.2;   // a whip pan: the outgoing shot smears off left over its last 0.2 s, the next smears in over its first
+  const outOf = (s) => s.sc.out || (s.sc.portal ? "dive" : P.look === "director" ? "whip" : P.look === "clean" || ["ui", "cards", "terminal", "claude", "clip", "iphone"].includes(s.sc.type) ? "cut" : (theme.motion && theme.motion.out) || "blur");
   let grainEl = null;
   window.__seek = async (t) => {
     const pend = [];
@@ -1972,11 +2986,33 @@
       s.node.style.display = on ? "block" : "none";
       if (!on) continue;
       const lt = t - s.start;
-      const out = s.sc.out || (P.look === "clean" || ["ui", "cards", "terminal", "claude", "clip", "iphone"].includes(s.sc.type) ? "cut" : (theme.motion && theme.motion.out) || "blur");
+      const out = outOf(s);
       const od = OUT[out] ?? 0.24;
       const last = s === scenes[scenes.length - 1];
       const exitK = od && (!last || s.sc.out) ? E.in3(prog(lt, s.dur - od, od)) : last ? E.in3(prog(lt, s.dur - 0.6, 0.6)) : 0;
       s.layer.style.transform = out === "zoom" ? `scale(${lerp(1, 1.18, exitK).toFixed(4)})` : out === "slide" ? `translateX(${(-exitK * W * 0.08).toFixed(1)}px)` : "";
+      const prevOut = s.i > 0 ? outOf(scenes[s.i - 1]) : null;
+      if (out === "whip" || out === "dive" || prevOut === "whip" || prevOut === "dive" || s.sc.from) {
+        // whip: smear off in `dir` (left default; right, up, down) and the next scene smears in from the other side.
+        // dive: the camera flies into `portal` [x, y, w, h] (fractions of the frame) until it fills the frame; the next
+        // scene lands out of a zoom. from [x, y, w, h]: the scene opens on that rect of itself and pulls back.
+        let wx = 0, wy = 0, wbx = 0, wby = 0, sc2 = 1, ox = 50, oy = 50, tx = 0, ty = 0, zb = 0;
+        const dirOf = (q) => q.sc.dir || "left", vec = { left: [-1, 0], right: [1, 0], up: [0, -1], down: [0, 1] };
+        if (out === "whip" && !last) { const k = E.in3(prog(lt, s.dur - WHIP, WHIP)), [vx, vy] = vec[dirOf(s)] || vec.left; wx += vx * k * W * 0.5; wy += vy * k * H * 0.5; wbx += Math.abs(vx) * k * 90 * S; wby += Math.abs(vy) * k * 90 * S; }
+        if (prevOut === "whip") { const k = 1 - E.out3(prog(lt, 0, WHIP)), [vx, vy] = vec[dirOf(scenes[s.i - 1])] || vec.left; wx -= vx * k * W * 0.5; wy -= vy * k * H * 0.5; wbx += Math.abs(vx) * k * 90 * S; wby += Math.abs(vy) * k * 90 * S; }
+        if (out === "dive" && !last) {
+          const r = s.sc.portal || [0.35, 0.3, 0.3, 0.3], k = E.in3(prog(lt, s.dur - DIVE, DIVE)), S1 = 1 / Math.max(0.05, r[2]);
+          ox = (r[0] + r[2] / 2) * 100; oy = (r[1] + r[3] / 2) * 100; sc2 *= Math.pow(S1, k); tx = (0.5 - ox / 100) * W * k; ty = (0.5 - oy / 100) * H * k; zb = k * k * 26 * S;
+        }
+        if (prevOut === "dive") { const k = 1 - E.out3(prog(lt, 0, 0.4)); sc2 *= 1 + k * 0.35; zb += k * 22 * S; }
+        if (s.sc.from) {
+          const r = s.sc.from, k = 1 - E.inout3(prog(lt, s.sc.fromAt || 0, s.sc.fromDur || FROM)), S1 = 1 / Math.max(0.05, r[2]);
+          if (k > 0) { ox = (r[0] + r[2] / 2) * 100; oy = (r[1] + r[3] / 2) * 100; sc2 *= Math.pow(S1, k); tx = (0.5 - ox / 100) * W * k; ty = (0.5 - oy / 100) * H * k; }
+        }
+        s.layer.style.transformOrigin = `${ox.toFixed(2)}% ${oy.toFixed(2)}%`;
+        s.layer.style.transform = (wx || wy || tx || ty || sc2 !== 1) ? `translate(${(wx + tx).toFixed(1)}px, ${(wy + ty).toFixed(1)}px) scale(${sc2.toFixed(4)})` : "";
+        if (zb > 0.3 && wbx < 0.3 && wby < 0.3) s.layer.style.filter = `blur(${(zb * blurK).toFixed(1)}px)`; else s.whip(s.layer, wbx, wby);
+      }
       s.node.style.opacity = last && !s.sc.out ? (1 - exitK).toFixed(3) : 1;
       s.inst.update(lt, s.dur, out === "fade" || out === "cut" ? 0 : (last && !s.sc.out ? 0 : exitK));
       if (out === "fade") s.layer.style.opacity = (1 - exitK).toFixed(3);
@@ -1993,7 +3029,7 @@
     scenes.forEach((s, i) => {
       for (const c of (s.inst.cues ? s.inst.cues(s.dur) : [])) out.push({ t: +(s.start + c.t).toFixed(3), name: c.name, gain: c.gain ?? 0.5 });
       const o = s.sc.out;
-      if ((o === "zoom" || o === "slide") && i < scenes.length - 1) out.push({ t: +(s.end - 0.28).toFixed(3), name: "whoosh", gain: 0.45 });
+      if (outOf(s) === "dive" && i < scenes.length - 1) out.push({ t: +(s.end - DIVE).toFixed(3), name: "riser", gain: 0.25 });
       for (const c of s.sc.sfx || []) out.push({ t: +(s.start + (c.at || 0)).toFixed(3), name: c.name, gain: c.gain ?? 0.6 });
     });
     return out.filter((c) => c.t >= 0).sort((a, b) => a.t - b.t);
