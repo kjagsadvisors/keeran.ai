@@ -160,7 +160,7 @@ colours, motion, pacing): [reference/style.md](reference/style.md). Working exam
 }
 ```
 
-Scene types: `text` (kinetic line), `hero` (huge glowing word), `logo` (orb/mark + name + tagline), `ui`
+Scene types: `match` (a shot placed by its focus point, for match cuts: see [reference/plan.md](reference/plan.md#match)), `text` (kinetic line), `hero` (huge glowing word), `logo` (orb/mark + name + tagline), `ui`
 (screenshot or screen recording in a window: camera, cursor + clicks, focus lift, typing, toasts, scroll),
 `cards` (floating screenshots), `terminal` (typed commands + output), `chips` (flow: 2.7K Clicks → 6.5% → 129 Leads),
 `tags` (a line with floating chips around it), `app` (the terminal beat in the light Claude Code desktop look), `world` `dm` `search` `prompt` `slam` `compare` `comments` (the director style, above), `layers` (3D exploded view: a screenshot tips back and its logo,
