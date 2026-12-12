@@ -17,14 +17,15 @@ Read `TASTE.md` before choosing anything.
 ## Setup (once)
 
 ```bash
-brew install ffmpeg yt-dlp
-pip3 install opencv-python numpy
+brew install ffmpeg
+python3 -m venv .venv
+source .venv/bin/activate
+python -m pip install opencv-python numpy
 ```
 
-The song: every render pulls the exact sound this edit is cut to, "vintage vuitton" by earfzilla, straight off the
-reference reel (saved as `song.m4a` next to the spec, reused after that). If Instagram wants a login it retries
-with Chrome's. `"music": "<reel or TikTok link>"` pulls a different sound, `"music": "file.m4a"` uses your own,
-`"music": "none"` renders silent.
+Run the commands below in that environment. The first export is silent and doesn't need a browser or login.
+For an optional timing preview, set `"music": "file.m4a"` to a local audio file you have permission to use
+(relative to the spec or an absolute path). Omit `music` or set it to `"none"` for silence.
 
 ## 1. Get the photos: ask them to upload
 
@@ -109,8 +110,9 @@ python3 screenhop.py render spec.json
   Night-heavy reels want flash; daylight-heavy reels want light. Render both if unsure.
 - **Rhythm:** first photo holds 10 frames, then every hop is 5 stop-motion jumps of 3 frames + the landed photo held
   10 (25 frames, ~1 s). Keep it so the jumps land on the beat of the song.
-- **Music:** you get the video with the song and an `-upload.mp4` without it. Post the silent one and
-  add the same sound inside Instagram/TikTok, from the start of the track.
+- **Music:** the named MP4 is silent by default. If you provide a local track, the named MP4 is a preview
+  with audio and `-upload.mp4` is the silent copy. If you add audio when posting, use a track cleared for
+  your use on that platform, including sponsored posts or ads.
 
 ## 6. Check before showing
 
