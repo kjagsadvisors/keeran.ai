@@ -16,7 +16,7 @@ SPEC.json
   "hold": 7,                # frames the landed photo holds (5 pull frames x 3 + 10 = a 25-frame hop)
   "end_hold": 24,
   "grade": "flash",
-  "music": null,
+  "music": "none",          # omit for silence, or use a local audio file
   "photos": [
     {"src": "a.jpg"},
     {"src": "b.jpg", "screen": [x1,y1, x2,y2, x3,y3, x4,y4]}    # % of the cropped photo, TL TR BR BL
@@ -298,14 +298,46 @@ def timeline(chain, spec):
     return seq
 
 
+def local_music(spec, base):
+    value = spec.get("music")
+    if value is None or value == "" or value == "none":
+        return None
+    if not isinstance(value, str) or value == "reference" or "://" in value:
+        raise SystemExit('For music, use a local audio file or set "music": "none".')
+    path = os.path.join(base, os.path.expanduser(value))
+    if not os.path.isfile(path):
+        raise SystemExit(f"Music file not found: {path}. Use a local audio file or set music to none.")
+    return path
+
+
 def cmd_render(a):
-    spec = json.load(open(a.spec))
+    with open(a.spec) as f:
+        spec = json.load(f)
     base = os.path.dirname(os.path.abspath(a.spec))
+    music = local_music(spec, base)
+    out = os.path.join(base, spec["out"])
+    with tempfile.TemporaryDirectory(dir=os.path.dirname(out)) as work:
+        silent = os.path.join(work, "silent.mp4")
+        dur, total = render_silent(spec, base, silent)
+        if music is None:
+            os.replace(silent, out)
+        else:
+            upload = os.path.splitext(out)[0] + "-upload.mp4"
+            os.replace(silent, upload)
+            preview = os.path.join(work, "preview.mp4")
+            subprocess.run(["ffmpeg", "-v", "error", "-y", "-i", upload,
+                            "-protocol_whitelist", "file,pipe", "-i", music,
+                            "-t", str(dur), "-map", "0:v", "-map", "1:a",
+                            "-c:v", "copy", "-c:a", "aac", "-b:a", "192k", "-movflags", "+faststart",
+                            "-af", f"afade=t=out:st={max(dur - 0.5, 0)}:d=0.5", preview], check=True)
+            os.replace(preview, out)
+        print(out, f"{dur:.2f}s", f"{total} frames")
+
+
+def render_silent(spec, base, silent):
     chain = Chain(spec, base)
     fps = spec.get("fps", 24)
-    out = os.path.join(base, spec["out"])
     rng = np.random.default_rng(3)
-    silent = os.path.join(tempfile.mkdtemp(), "v.mp4")
     frame = spec.get("frame", "square")
     vw, vh = (OUT_W, OUT_H) if frame == "9:16" else (chain.W, chain.H)
     enc = subprocess.Popen(["ffmpeg", "-v", "error", "-y", "-f", "rawvideo", "-pix_fmt", "bgr24", "-s", f"{vw}x{vh}",
@@ -319,21 +351,10 @@ def cmd_render(a):
         for _ in range(frames):
             enc.stdin.write(img)
         total += frames
-    enc.stdin.close(); enc.wait()
-    dur = total / fps
-    music = spec.get("music", "reference")
-    if music in ("reference", None) or str(music).startswith("http"):  # pull the exact song off the reel
-        url = music if str(music).startswith("http") else None
-        spec["music"] = os.path.relpath(fetch_song(os.path.join(base, "song.m4a"), url), base)
-    if spec.get("music") and spec["music"] != "none":
-        import shutil
-        shutil.copy(silent, os.path.splitext(out)[0] + "-upload.mp4")  # silent: add the song in Instagram/TikTok
-        subprocess.run(["ffmpeg", "-v", "error", "-y", "-i", silent, "-i", os.path.join(base, spec["music"]),
-                        "-t", str(dur), "-map", "0:v", "-map", "1:a", "-c:v", "copy", "-c:a", "aac", "-b:a", "192k", "-movflags", "+faststart",
-                        "-af", f"afade=t=out:st={max(dur - 0.5, 0)}:d=0.5", out], check=True)
-    else:
-        os.replace(silent, out)
-    print(out, f"{dur:.2f}s", f"{total} frames")
+    enc.stdin.close()
+    if enc.wait():
+        raise SystemExit("FFmpeg couldn't encode the silent video.")
+    return total / fps, total
 
 
 def cmd_grid(a):
@@ -354,33 +375,6 @@ def cmd_grid(a):
             im = im[int(max(y0, 0)):int(min(y1, H)), int(max(x0, 0)):int(min(x1, W))]
             im = cv2.resize(im, None, fx=2, fy=2, interpolation=cv2.INTER_LINEAR)
     cv2.imwrite(a.out, im); print(a.out)
-
-
-REF_REEL = "https://www.instagram.com/reel/Dg0NKyUooua/"  # the reference edit; its sound is "vintage vuitton" by earfzilla
-
-
-def fetch_song(out, url=None):
-    """Pull the exact sound off the reel (default: the reference, "vintage vuitton" by earfzilla). Tries without
-    a login first, then with Chrome's cookies."""
-    if os.path.exists(out):
-        return out
-    base = os.path.splitext(out)[0]
-    for extra in ([], ["--cookies-from-browser", "chrome"]):
-        r = subprocess.run(["yt-dlp", "-q", "-x", "--audio-format", "m4a", "-o", base + ".%(ext)s", *extra, url or REF_REEL])
-        if r.returncode == 0 and os.path.exists(base + ".m4a"):
-            return base + ".m4a"
-    sys.exit("couldn't pull the song: run `python3 screenhop.py song --browser chrome` after logging in to Instagram")
-
-
-def cmd_song(a):
-    """Download a reel's/TikTok's audio to use as the timing preview (default: the reference edit's sound)."""
-    out = os.path.abspath(a.out)
-    base = os.path.splitext(out)[0]
-    cmd = ["yt-dlp", "-x", "--audio-format", "m4a", "-o", base + ".%(ext)s", a.url or REF_REEL]
-    if a.browser:
-        cmd[1:1] = ["--cookies-from-browser", a.browser]
-    subprocess.run(cmd, check=True)
-    print(base + ".m4a")
 
 
 def cmd_shape(a):
@@ -423,15 +417,13 @@ def main():
     g = sp.add_parser("grid"); g.add_argument("photo"); g.add_argument("--out", required=True)
     g.add_argument("--quad"); g.add_argument("--aspect", default="1:1"); g.add_argument("--zoom", action="store_true")
     r = sp.add_parser("render"); r.add_argument("spec")
-    so = sp.add_parser("song"); so.add_argument("url", nargs="?"); so.add_argument("--out", default="song.m4a")
-    so.add_argument("--browser", help="e.g. chrome, if Instagram asks for a login")
     pl = sp.add_parser("palette"); pl.add_argument("photos", nargs="+"); pl.add_argument("--out", required=True)
     pl.add_argument("--aspect", default="1:1")
     sh = sp.add_parser("shape"); sh.add_argument("photo"); sh.add_argument("--quad", required=True)
     sh.add_argument("--out", required=True); sh.add_argument("--aspect", default="1:1")
     sh.add_argument("--screen", action="store_true", help="snap to a dark flat screen's corners")
     a = p.parse_args()
-    {"grid": cmd_grid, "render": cmd_render, "palette": cmd_palette, "shape": cmd_shape, "song": cmd_song}[a.cmd](a)
+    {"grid": cmd_grid, "render": cmd_render, "palette": cmd_palette, "shape": cmd_shape}[a.cmd](a)
 
 
 if __name__ == "__main__":
