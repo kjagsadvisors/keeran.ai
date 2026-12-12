@@ -11,11 +11,10 @@ photos, ten seconds, square MP4.
 - **You pick, Claude judges.** You upload 10-20 photos from one trip or summer. Claude checks each one (looks good,
   right people, fits the vibe), finds the surfaces that can hold another photo, orders them so the colors carry from
   one to the next, and tells you why each photo sits where it does before rendering.
-- **On the beat.** Cut to "vintage vuitton" by earfzilla: 25 frames per hop, five hard jumps then a hold. The
-  skill pulls the exact song off the reel by itself.
+- **On the beat.** The reference rhythm is 25 frames per hop: five hard jumps, then a hold.
 - **Two looks.** Hard on-camera flash, or light and airy.
-- **Ready to post.** You get a preview with your song and an `-upload.mp4` without it, so you add the official
-  sound in Instagram or TikTok.
+- **Ready to post.** The first export is a silent MP4. A local track you have permission to use can be added
+  to a preview, with a separate silent `-upload.mp4` for posting.
 
 ## Install
 
@@ -23,7 +22,7 @@ Paste this link into Claude Code and say "set up the screen-hop skill":
 
 `https://github.com/kjagsadvisors/keeran.ai/tree/main/screen-hop`
 
-Claude copies the folder into `~/.claude/skills/` and installs what's missing (ffmpeg, yt-dlp, Python with OpenCV
-and NumPy). Then drop in your photos and say "make a screen-hop with these".
+Claude copies the folder into `~/.claude/skills/` and installs what's missing (FFmpeg and Python with OpenCV
+and NumPy in a virtual environment). Then drop in your photos and say "make a screen-hop with these".
 
 Example spec: `examples/spec.json`.
