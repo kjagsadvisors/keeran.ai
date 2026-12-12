@@ -21,9 +21,10 @@ brew install ffmpeg yt-dlp
 pip3 install opencv-python numpy
 ```
 
-The song: `python3 screenhop.py song --out song.m4a` pulls the sound this edit is cut to ("vintage vuitton" by
-earfzilla) from the reference reel, for the preview. Add `--browser chrome` if Instagram wants a login, or pass any
-reel/TikTok link to use another sound.
+The song: every render pulls the exact sound this edit is cut to, "vintage vuitton" by earfzilla, straight off the
+reference reel (saved as `song.m4a` next to the spec, reused after that). If Instagram wants a login it retries
+with Chrome's. `"music": "<reel or TikTok link>"` pulls a different sound, `"music": "file.m4a"` uses your own,
+`"music": "none"` renders silent.
 
 ## 1. Get the photos: ask them to upload
 
@@ -91,7 +92,6 @@ Look at every zoom and outline before rendering.
   "aspect": "1:1",
   "fps": 24, "steps": 6, "step_frames": 3, "hold": 7, "end_hold": 24,
   "grade": "flash",
-  "music": "song.m4a",
   "photos": [
     {"src": "photos/night.jpg", "hold": 10},
     {"src": "photos/sunglasses-on-shirt.jpg", "screen": [41.3,78.5, 46,78.5, 46,85, 41.3,85], "shape": "auto", "glass": 0.7},
@@ -109,7 +109,7 @@ python3 screenhop.py render spec.json
   Night-heavy reels want flash; daylight-heavy reels want light. Render both if unsure.
 - **Rhythm:** first photo holds 10 frames, then every hop is 5 stop-motion jumps of 3 frames + the landed photo held
   10 (25 frames, ~1 s). Keep it so the jumps land on the beat of the song.
-- **Music:** with `"music"`, you get a preview with the song and an `-upload.mp4` without it. Post the silent one and
+- **Music:** you get the video with the song and an `-upload.mp4` without it. Post the silent one and
   add the same sound inside Instagram/TikTok, from the start of the track.
 
 ## 6. Check before showing

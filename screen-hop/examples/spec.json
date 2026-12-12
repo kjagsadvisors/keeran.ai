@@ -7,7 +7,6 @@
   "hold": 7,
   "end_hold": 24,
   "grade": "flash",
-  "music": "song.m4a",
   "photos": [
     {"src": "photos/01-night-flash.jpg", "hold": 10},
     {"src": "photos/02-sunglasses-on-shirt.jpg", "screen": [41.3, 78.5, 46.0, 78.5, 46.0, 85.0, 41.3, 85.0], "shape": "auto", "glass": 0.7},

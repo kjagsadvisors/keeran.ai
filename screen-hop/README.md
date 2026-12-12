@@ -11,8 +11,8 @@ photos, ten seconds, square MP4.
 - **You pick, Claude judges.** You upload 10-20 photos from one trip or summer. Claude checks each one (looks good,
   right people, fits the vibe), finds the surfaces that can hold another photo, orders them so the colors carry from
   one to the next, and tells you why each photo sits where it does before rendering.
-- **On the beat.** Cut to "vintage vuitton" by earfzilla: 25 frames per hop, five hard jumps then a hold. One
-  command pulls the song for the preview.
+- **On the beat.** Cut to "vintage vuitton" by earfzilla: 25 frames per hop, five hard jumps then a hold. The
+  skill pulls the exact song off the reel by itself.
 - **Two looks.** Hard on-camera flash, or light and airy.
 - **Ready to post.** You get a preview with your song and an `-upload.mp4` without it, so you add the official
   sound in Instagram or TikTok.

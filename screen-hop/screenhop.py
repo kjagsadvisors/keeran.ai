@@ -321,7 +321,11 @@ def cmd_render(a):
         total += frames
     enc.stdin.close(); enc.wait()
     dur = total / fps
-    if spec.get("music"):
+    music = spec.get("music", "reference")
+    if music in ("reference", None) or str(music).startswith("http"):  # pull the exact song off the reel
+        url = music if str(music).startswith("http") else None
+        spec["music"] = os.path.relpath(fetch_song(os.path.join(base, "song.m4a"), url), base)
+    if spec.get("music") and spec["music"] != "none":
         import shutil
         shutil.copy(silent, os.path.splitext(out)[0] + "-upload.mp4")  # silent: add the song in Instagram/TikTok
         subprocess.run(["ffmpeg", "-v", "error", "-y", "-i", silent, "-i", os.path.join(base, spec["music"]),
@@ -353,6 +357,19 @@ def cmd_grid(a):
 
 
 REF_REEL = "https://www.instagram.com/reel/Dg0NKyUooua/"  # the reference edit; its sound is "vintage vuitton" by earfzilla
+
+
+def fetch_song(out, url=None):
+    """Pull the exact sound off the reel (default: the reference, "vintage vuitton" by earfzilla). Tries without
+    a login first, then with Chrome's cookies."""
+    if os.path.exists(out):
+        return out
+    base = os.path.splitext(out)[0]
+    for extra in ([], ["--cookies-from-browser", "chrome"]):
+        r = subprocess.run(["yt-dlp", "-q", "-x", "--audio-format", "m4a", "-o", base + ".%(ext)s", *extra, url or REF_REEL])
+        if r.returncode == 0 and os.path.exists(base + ".m4a"):
+            return base + ".m4a"
+    sys.exit("couldn't pull the song: run `python3 screenhop.py song --browser chrome` after logging in to Instagram")
 
 
 def cmd_song(a):
