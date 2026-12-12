@@ -1,0 +1,19 @@
+{
+  "out": "summer.mp4",
+  "aspect": "1:1",
+  "fps": 24,
+  "steps": 6,
+  "step_frames": 3,
+  "hold": 7,
+  "end_hold": 24,
+  "grade": "flash",
+  "music": "song.m4a",
+  "photos": [
+    {"src": "photos/01-night-flash.jpg", "hold": 10},
+    {"src": "photos/02-sunglasses-on-shirt.jpg", "screen": [41.3, 78.5, 46.0, 78.5, 46.0, 85.0, 41.3, 85.0], "shape": "auto", "glass": 0.7},
+    {"src": "photos/03-mirror.jpg", "screen": [0, 20, 16.5, 19.5, 16.5, 50, 0, 50.5]},
+    {"src": "photos/04-laptop.jpg", "screen": [36.2, 65.4, 52.6, 63.9, 53.2, 76.0, 36.6, 77.4], "shape": "screen", "glass": 0.5},
+    {"src": "photos/05-phone-on-tripod.jpg", "screen": [3.9, 18.2, 9.3, 18.2, 9.3, 27.4, 3.9, 27.4], "glass": 0.35},
+    {"src": "photos/06-lawn-tee.jpg", "screen": [21.6, 80.8, 29.2, 80.8, 29.0, 91.6, 21.8, 91.8], "print": 0.9, "focus": [45, 58]}
+  ]
+}
