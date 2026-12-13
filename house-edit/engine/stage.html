@@ -1,0 +1,36 @@
+<!doctype html>
+<html><head><meta charset="utf-8">
+<style>
+@font-face{font-family:"Inter Tight";font-weight:500;src:url(fonts/inter-tight-latin-500-normal.woff2)}
+@font-face{font-family:"Inter Tight";font-weight:600;src:url(fonts/inter-tight-latin-600-normal.woff2)}
+@font-face{font-family:"Inter Tight";font-weight:700;src:url(fonts/inter-tight-latin-700-normal.woff2)}
+@font-face{font-family:"Inter Tight";font-weight:800;src:url(fonts/inter-tight-latin-800-normal.woff2)}
+@font-face{font-family:"JetBrains Mono";font-weight:500;src:url(fonts/jetbrains-mono-latin-500-normal.woff2)}
+@font-face{font-family:"Pixelify";font-weight:500;src:url(fonts/pixelify-sans-latin-500-normal.woff2)}
+@font-face{font-family:"Instrument Serif";font-style:normal;src:url(fonts/instrument-serif-latin-400-normal.woff2)}
+@font-face{font-family:"Instrument Serif";font-style:italic;src:url(fonts/instrument-serif-latin-400-italic.woff2)}
+html,body{margin:0;width:1080px;height:1920px;overflow:hidden;background:#000;font-family:"Inter Tight",system-ui,sans-serif}
+#cam{position:absolute;inset:0;overflow:hidden}
+#zoom{position:absolute;inset:0}
+#bg,#person{position:absolute;left:0;top:0;width:1080px;height:1920px;display:block}
+#back,#front,#hud{position:absolute;inset:0;overflow:hidden}
+#vig{position:absolute;inset:0;pointer-events:none}
+#grain{position:absolute;inset:-50%;width:200%;height:200%;pointer-events:none;mix-blend-mode:overlay}
+.cap{position:absolute;left:60px;right:60px;text-align:center;color:#fff;white-space:nowrap}
+.card{position:absolute;overflow:hidden;background:#fff}
+.card img{display:block;width:100%;height:100%;object-fit:cover}
+</style></head>
+<body>
+<div id="cam">
+  <div id="zoom">
+    <img id="bg" alt="">
+    <div id="back"></div>
+    <img id="person" alt="">
+    <div id="front"></div>
+  </div>
+  <div id="vig"></div>
+  <canvas id="grain" width="540" height="960"></canvas>
+  <div id="hud"></div>
+</div>
+<script src="stage.js"></script>
+</body></html>

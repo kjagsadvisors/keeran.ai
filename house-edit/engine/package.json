@@ -1,0 +1,7 @@
+{
+  "name": "house-edit-engine",
+  "private": true,
+  "type": "module",
+  "description": "Frame-by-frame effect renderer for the house-edit skill.",
+  "dependencies": { "playwright-core": "1.48.2" }
+}
