@@ -76,7 +76,7 @@ CITY = {"ATH": "Athens", "IAD": "Washington, DC", "DCA": "Washington, DC", "BWI"
         "YYZ": "Toronto", "YUL": "Montreal", "YVR": "Vancouver", "SFO": "San Francisco", "LAX": "Los Angeles",
         "ORD": "Chicago", "MDW": "Chicago", "DFW": "Dallas", "IAH": "Houston", "MCO": "Orlando", "BCN": "Barcelona",
         "MAD": "Madrid", "IBZ": "Ibiza", "PMI": "Palma de Mallorca", "GVA": "Geneva", "NCE": "Nice", "LIS": "Lisbon",
-        "SOF": "Sofia", "VIE": "Vienna", "PRG": "Prague", "BUD": "Budapest", "WAW": "Warsaw", "DUB": "Dublin"}
+        "SOF": "Sofia", "TRN": "Turin", "HYA": "Hyannis", "VIE": "Vienna", "PRG": "Prague", "BUD": "Budapest", "WAW": "Warsaw", "DUB": "Dublin"}
 
 
 def airports():
@@ -104,6 +104,19 @@ def photo_points(src, since):
     (the .json sidecars), or a folder of photos (EXIF GPS)."""
     import datetime as dt, glob, shutil, sqlite3, tempfile
     pts = []
+    if src == "mac-photos":     # ask the Photos app itself (no Full Disk Access; slow on big libraries: ~20 min)
+        r = subprocess.run(["osascript", os.path.join(HERE, "photos_locations.applescript")], capture_output=True, text=True)
+        if r.returncode: sys.exit("Photos said no: " + r.stderr.strip())
+        src = os.path.join(CACHE, "photo-locations.csv"); os.makedirs(CACHE, exist_ok=True); open(src, "w").write(r.stdout)
+    if src.endswith(".csv"):    # date,lat,lon lines
+        for line in open(src):
+            p = line.strip().split(",")
+            if len(p) != 3: continue
+            try:
+                t = dt.datetime.strptime(p[0], "%Y-%m-%d"); la, lo = float(p[1]), float(p[2])
+            except ValueError: continue
+            if t >= since and (la or lo): pts.append((t, la, lo))
+        return sorted(pts)
     if src.endswith(".photoslibrary"):
         db = os.path.join(src, "database", "Photos.sqlite")
         tmp = tempfile.mkdtemp(); shutil.copy(db, tmp)          # read a copy, never the live database
@@ -208,7 +221,8 @@ def stops_cmd(src, dst):
         if not stops or stops[-1]["code"] != a:
             if stops:   # moved between airports with no booking in email: short gaps were drives, long ones flights
                 gap = miles(stops[-1], A)
-                stops.append(dict(A, mode="car" if gap <= 350 else "plane", date=date, note="gap: not in email"))
+                if gap > 60:   # under 60 mi (home airports: BWI / DCA / IAD) is the same place, not a leg
+                    stops.append(dict(A, mode="car" if gap <= 350 else "plane", date=date, note="gap: not in email"))
             else: stops.append(dict(A, mode=None, date=date))
         stops.append(dict(B, mode=mode, date=date))
     total = 0
@@ -371,7 +385,7 @@ def timeline(stops, intro, beats=None):
         k = next((j for j, b in enumerate(beats) if b >= intro - 0.02), 0)
         intro_end = beats[k]
         for i in range(1, len(stops)):
-            mi = stops[i]["mi"]; n = 2 if mi < 700 else 3 if mi < 3000 else 4
+            mi = stops[i]["mi"]; n = 2 if mi < 3000 or len(stops) > 30 and mi < 5000 else 3
             if k + n >= len(beats):                       # past the song's end: extend the grid
                 per = beats[-1] - beats[-2]; beats = beats + [beats[-1] + per * (j + 1) for j in range(8)]
             plan.append(dict(i=i, t0=beats[k], dur=beats[k + n] - beats[k] - 0.1)); k += n
@@ -488,7 +502,7 @@ def render(stops_path, out, song=None, intro_img=None, intro_text="", still=None
     if song and not have_ff:
         print("no ffmpeg here: the video is silent. Add the song when posting (Instagram/TikTok music picker).")
     if song and have_ff:
-        subprocess.run(["ffmpeg", "-v", "error", "-y", "-i", tmp, "-i", song, "-filter_complex",
+        subprocess.run(["ffmpeg", "-v", "error", "-y", "-i", tmp, "-stream_loop", "-1", "-i", song, "-filter_complex",
                         f"[1:a]atrim=0:{total_t},afade=t=out:st={total_t - 0.6}:d=0.6[a]", "-map", "0:v", "-map", "[a]",
                         "-c:v", "copy", "-c:a", "aac", "-b:a", "192k", "-shortest", "-movflags", "+faststart", out], check=True)
         os.remove(tmp)
