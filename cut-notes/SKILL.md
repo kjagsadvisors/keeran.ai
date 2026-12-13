@@ -11,14 +11,19 @@ under each note. Opened on its own (no database), it still works locally: drop a
 
 ## Set it up (once per project or video)
 
+Needs a Claude app that can publish artifacts (Claude Code in the Claude desktop app, or claude.ai). In a plain
+terminal with no artifact tools, open `cut-notes.html` in a browser instead and use "Copy for Claude".
+
 1. Publish `cut-notes.html` as a new artifact (title "Cut Notes — <project>"). Then declare its capabilities:
    `{"assets": {}, "db": {}, "user": {}}`. Without `db` the page falls back to local mode.
 2. Give the user the link. Reuse the same artifact for every round of the same video.
 
 ## Every render
 
-1. Make a review copy the browser can play and the upload allows: H.264 MP4, yuv420p, `+faststart`, under ~15 MB
-   (`ffmpeg -i in.mp4 -c:v libx264 -crf 23 -preset medium -pix_fmt yuv420p -c:a aac -movflags +faststart review.mp4`).
+1. Make the review copy with `review-copy.sh <render>` (next to this file). It writes `<render>-cutnotes.mp4`: H.264,
+   720p on the short side, bitrate sized for the length so it lands under ~15 MB, and prints the fps. Needs ffmpeg
+   (`brew install ffmpeg`, Windows `winget install ffmpeg`). If it says the file is still over 15 MB, skip the upload,
+   tell the user the full render's path, and they drop it into the page themselves.
 2. Upload it as an asset of the artifact.
 3. Write `review/current` = `{src: "<asset url>", name: "<file name>", fps: <frame rate>, round: <previous + 1>}`
    (first round is 1; use `ifVersion` when the doc exists). The page switches to the new video and shows that round's notes.
