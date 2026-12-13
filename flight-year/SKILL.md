@@ -141,6 +141,7 @@ python3 flightyear.py render stops.json flight-year.mp4 --song song.m4a \
 ```
 - `--intro` (optional): a photo of them, shown full screen for the first beat, with `--intro-text` over it.
 - `--still 3.2`: render one frame at 3.2 s to check the look before the full render.
+- `--pace fast` (1 beat a leg) or `--pace rapid` (half a beat): a busy year of 40 legs plays in ~20 s or ~10 s.
 - 1080×1920, 30 fps. Text sits below Instagram's top tabs and 100 px in from the sides.
 
 ## 4. Review

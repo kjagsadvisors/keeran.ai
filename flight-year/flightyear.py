@@ -377,15 +377,22 @@ def beats_of(song, bpm=None, length=120.0):
         print("no beat grid:", e); return None
 
 
+PACE = "normal"   # --pace fast: 1 beat per leg, 2 for long hauls (a whole busy year in ~20 s)
+
+
 def timeline(stops, intro, beats=None):
     """Per leg: start and flight time. On a song, every leg starts on a beat: 2 beats for short hops,
     3 for medium, 4 for long hauls. Without a song, time scales with distance."""
     plan = []
+    if beats and PACE == "rapid":   # half-beat grid: a short leg every half beat, long hauls a full beat
+        beats = [x for a, b in zip(beats, beats[1:]) for x in (a, (a + b) / 2)] + [beats[-1]]
     if beats:
         k = next((j for j, b in enumerate(beats) if b >= intro - 0.02), 0)
         intro_end = beats[k]
         for i in range(1, len(stops)):
-            mi = stops[i]["mi"]; n = 2 if mi < 3000 or len(stops) > 30 and mi < 5000 else 3
+            mi = stops[i]["mi"]
+            if PACE in ("fast", "rapid"): n = 1 if mi < 2500 else 2
+            else: n = 2 if mi < 3000 or len(stops) > 30 and mi < 5000 else 3
             if k + n >= len(beats):                       # past the song's end: extend the grid
                 per = beats[-1] - beats[-2]; beats = beats + [beats[-1] + per * (j + 1) for j in range(8)]
             plan.append(dict(i=i, t0=beats[k], dur=beats[k + n] - beats[k] - 0.1)); k += n
@@ -522,6 +529,7 @@ if __name__ == "__main__":
     r.add_argument("--song"); r.add_argument("--intro"); r.add_argument("--intro-text", default=""); r.add_argument("--still", type=float)
     r.add_argument("--bpm", type=float, help="beat grid when librosa isn't available (e.g. 162)")
     r.add_argument("--fast", action="store_true", help="half-size globe, 24 fps: for slow or time-limited sandboxes")
+    r.add_argument("--pace", choices=["normal", "fast", "rapid"], default="normal", help="fast: 1 beat per leg, 2 for long hauls; rapid: half that (a whole year in ~10 s)")
     a = ap.parse_args()
     if a.cmd == "setup": setup()
     elif a.cmd == "stops": stops_cmd(a.src, a.dst)
@@ -531,4 +539,5 @@ if __name__ == "__main__":
     else:
         if a.fast:
             Q = 0.5; FPS = 24
+        PACE = a.pace
         render(a.stops, a.out, a.song, a.intro, a.intro_text, a.still, a.bpm)
