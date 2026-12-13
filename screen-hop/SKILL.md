@@ -17,19 +17,27 @@ Read `TASTE.md` before choosing anything.
 ## Setup (once)
 
 ```bash
-brew install ffmpeg yt-dlp
-pip3 install opencv-python numpy
+brew install ffmpeg yt-dlp            # Windows: winget install ffmpeg yt-dlp
+python3 -m pip install opencv-python numpy \
+  || python3 -m pip install --user --break-system-packages opencv-python numpy   # Homebrew Python blocks plain pip
+python3 -c "import cv2, numpy" && ffmpeg -version | head -1      # check before going on
 ```
+
+No Homebrew? Install it first (brew.sh), or use a venv: `python3 -m venv ~/.screenhop && ~/.screenhop/bin/pip install
+opencv-python numpy`, then run the script with `~/.screenhop/bin/python`. Missing `yt-dlp` only costs the song: the
+video still renders, silent.
 
 The song: every render pulls the exact sound this edit is cut to, "vintage vuitton" by earfzilla, straight off the
 reference reel (saved as `song.m4a` next to the spec, reused after that). If Instagram wants a login it retries
-with Chrome's. `"music": "<reel or TikTok link>"` pulls a different sound, `"music": "file.m4a"` uses your own,
+with Chrome's, and if that fails too the render still finishes, silent (say so, and point them to the music picker). `"music": "<reel or TikTok link>"` pulls a different sound, `"music": "file.m4a"` uses your own,
 `"music": "none"` renders silent.
 
 ## 1. Get the photos: ask them to upload
 
 **Recommend the person uploads the photos themselves** (drag them into the chat or drop a folder): 10-20 photos
-from one trip, summer or year, the ones they'd actually post. They know who should be in it and what it's about;
+from one trip, summer or year, the ones they'd actually post. Work from the original files: if the photos came in
+as chat images, use the saved file paths the chat gives you; if there are none, or they're small compressed copies,
+ask for the folder they're in (dragging the folder onto the chat pastes its path). iPhone HEIC files are fine. They know who should be in it and what it's about;
 picking from thousands of library photos by guesswork goes wrong. Ask once what the reel is about (the trip, the
 people, the vibe) and which grade they want (hard flash or light).
 

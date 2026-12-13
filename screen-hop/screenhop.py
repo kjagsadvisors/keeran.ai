@@ -39,13 +39,29 @@ def strip_size(aspect="1:1"):
 
 
 def read_photo(path):
+    if not os.path.exists(path):
+        sys.exit(f"can't find {path}")
     im = cv2.imread(path, cv2.IMREAD_COLOR)
-    if im is None:  # HEIC etc: let macOS convert it
+    if im is None:  # HEIC etc: macOS converts it with sips; elsewhere Pillow (+ pillow-heif) if installed
         tmp = tempfile.mktemp(suffix=".jpg")
-        subprocess.run(["sips", "-s", "format", "jpeg", path, "--out", tmp], capture_output=True)
-        im = cv2.imread(tmp)
+        try:
+            subprocess.run(["sips", "-s", "format", "jpeg", path, "--out", tmp], capture_output=True)
+            im = cv2.imread(tmp)
+        except FileNotFoundError:
+            pass
     if im is None:
-        sys.exit(f"can't read {path}")
+        try:
+            from PIL import Image, ImageOps
+            try:
+                import pillow_heif; pillow_heif.register_heif_opener()
+            except ImportError:
+                pass
+            pim = ImageOps.exif_transpose(Image.open(path)).convert("RGB")
+            im = cv2.cvtColor(np.asarray(pim), cv2.COLOR_RGB2BGR)
+        except Exception:
+            pass
+    if im is None:
+        sys.exit(f"can't read {path}: save it as a JPG (or `pip install pillow pillow-heif` for HEIC) and run again")
     return im
 
 
@@ -299,13 +315,16 @@ def timeline(chain, spec):
 
 
 def cmd_render(a):
+    import shutil
+    if not shutil.which("ffmpeg"):
+        sys.exit("ffmpeg isn't installed: `brew install ffmpeg` (Mac) or `winget install ffmpeg` (Windows), then run again")
     spec = json.load(open(a.spec))
     base = os.path.dirname(os.path.abspath(a.spec))
     chain = Chain(spec, base)
     fps = spec.get("fps", 24)
     out = os.path.join(base, spec["out"])
     rng = np.random.default_rng(3)
-    silent = os.path.join(tempfile.mkdtemp(), "v.mp4")
+    silent = os.path.splitext(out)[0] + "-upload.mp4"  # silent: post this one and add the song in Instagram/TikTok
     frame = spec.get("frame", "square")
     vw, vh = (OUT_W, OUT_H) if frame == "9:16" else (chain.W, chain.H)
     enc = subprocess.Popen(["ffmpeg", "-v", "error", "-y", "-f", "rawvideo", "-pix_fmt", "bgr24", "-s", f"{vw}x{vh}",
@@ -322,18 +341,22 @@ def cmd_render(a):
     enc.stdin.close(); enc.wait()
     dur = total / fps
     music = spec.get("music", "reference")
+    song = None
     if music in ("reference", None) or str(music).startswith("http"):  # pull the exact song off the reel
-        url = music if str(music).startswith("http") else None
-        spec["music"] = os.path.relpath(fetch_song(os.path.join(base, "song.m4a"), url), base)
-    if spec.get("music") and spec["music"] != "none":
-        import shutil
-        shutil.copy(silent, os.path.splitext(out)[0] + "-upload.mp4")  # silent: add the song in Instagram/TikTok
-        subprocess.run(["ffmpeg", "-v", "error", "-y", "-i", silent, "-i", os.path.join(base, spec["music"]),
-                        "-t", str(dur), "-map", "0:v", "-map", "1:a", "-c:v", "copy", "-c:a", "aac", "-b:a", "192k", "-movflags", "+faststart",
-                        "-af", f"afade=t=out:st={max(dur - 0.5, 0)}:d=0.5", out], check=True)
-    else:
-        os.replace(silent, out)
-    print(out, f"{dur:.2f}s", f"{total} frames")
+        song = fetch_song(os.path.join(base, "song.m4a"), music if str(music).startswith("http") else None)
+    elif music != "none":
+        song = os.path.join(base, music)
+        if not os.path.exists(song):
+            print(f"music file {music} not found: the video is silent", file=sys.stderr); song = None
+    if song:
+        r = subprocess.run(["ffmpeg", "-v", "error", "-y", "-i", silent, "-i", song,
+                            "-t", str(dur), "-map", "0:v", "-map", "1:a", "-c:v", "copy", "-c:a", "aac", "-b:a", "192k", "-movflags", "+faststart",
+                            "-af", f"afade=t=out:st={max(dur - 0.5, 0)}:d=0.5", out])
+        if r.returncode != 0:
+            print("couldn't add the song: the video is silent", file=sys.stderr); song = None
+    if not song:
+        shutil.copy(silent, out)
+    print(out, f"{dur:.2f}s", f"{total} frames", "" if song else "(no song: add it in Instagram/TikTok)")
 
 
 def cmd_grid(a):
@@ -366,10 +389,20 @@ def fetch_song(out, url=None):
         return out
     base = os.path.splitext(out)[0]
     for extra in ([], ["--cookies-from-browser", "chrome"]):
-        r = subprocess.run(["yt-dlp", "-q", "-x", "--audio-format", "m4a", "-o", base + ".%(ext)s", *extra, url or REF_REEL])
+        try:
+            r = subprocess.run(["yt-dlp", "--no-update", "-q", "-x", "--audio-format", "m4a", "-o", base + ".%(ext)s",
+                                *extra, url or REF_REEL], capture_output=True, text=True, timeout=180)
+        except FileNotFoundError:
+            print("yt-dlp isn't installed, so the song can't be pulled (`brew install yt-dlp`)", file=sys.stderr)
+            return None
+        except subprocess.TimeoutExpired:
+            continue
         if r.returncode == 0 and os.path.exists(base + ".m4a"):
             return base + ".m4a"
-    sys.exit("couldn't pull the song: run `python3 screenhop.py song --browser chrome` after logging in to Instagram")
+    print("couldn't pull the song off Instagram (it may want a login): the video is rendered silent. Log in to "
+          "Instagram in Chrome and run `python3 screenhop.py song --browser chrome`, or set \"music\" to your own "
+          "file, then render again", file=sys.stderr)
+    return None
 
 
 def cmd_song(a):
