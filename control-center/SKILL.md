@@ -1,6 +1,6 @@
 ---
 name: control-center
-description: Make the iPhone Control Center trend reel - one calm shot with the real iOS Control Center (liquid glass) over it, Do Not Disturb goes on, the volume slider goes up, the song opens up from muffled to full on the swipe, and the edit cuts on the beat. Built from a real iOS 26 screen recording that ships with the skill, so the glass, icons and toggles are 1:1 with iOS; Claude lifts the panel off the recording, lays it over their footage, inserts the song timed to their finger on the slider, and cuts the montage on the drop. Use for "control center trend", "the liquid glass volume trend", "DND / calm before the storm edit", "turn up the volume reel", or a saved reel where a Control Center sits over footage before the beat drops.
+description: Make the iPhone Control Center trend reel - one calm shot with the real iOS Control Center (liquid glass) over it, Do Not Disturb goes on, the volume slider goes up, the song opens up from muffled to full on the swipe, and the edit cuts on the beat. Works from their own footage, or from a few photos (a car) that Higgsfield turns into clips. Built from a real iOS 26 screen recording that ships with the skill, so the glass, icons and toggles are 1:1 with iOS; Claude lifts the panel off the recording, lays it over their footage, inserts the song timed to their finger on the slider, and cuts the montage on the drop. Use for "control center trend", "the liquid glass volume trend", "DND / calm before the storm edit", "turn up the volume reel", or a saved reel where a Control Center sits over footage before the beat drops.
 ---
 
 # control-center
@@ -15,8 +15,35 @@ and the reel hard-cuts through detail shots on the beat (~0.5-1 s each) for ~8 s
 
 ## 1. Ask for
 
-- **The calm shot** (at least 6 s, no cut, something the eye can rest on) and **the montage clips** (the action, the details).
-- **The song** (title + artist, and the file) and where its drop is (`music.py analyze` in the toolkit gives drops; or ask).
+Two ways in. Ask which one they want; both end in the same plan (section 2).
+
+- **Their own footage (default):** **the calm shot** (at least 6 s, no cut, something the eye can rest on) and **the
+  montage clips** (the action, the details).
+- **Photos only (Higgsfield):** 5-10 photos of the thing (a car is the classic: front three-quarter, rear, wheel,
+  headlight or badge, interior, a side or rolling shot). Or no photos at all: Higgsfield makes the set. See 1b.
+
+Either way: **the song** (title + artist, and the file) and where its drop is (`music.py analyze` in the toolkit gives
+drops; or ask).
+
+### 1b. Photos -> clips with Higgsfield
+
+Check for the Higgsfield tools first (`balance`, `generate_video`). If they're missing, walk them through it:
+1. No Higgsfield account yet: sign up at https://higgsfield.ai/?fpr=keeranai (Keeran's referral link; say only that,
+   no prices or deals).
+2. Connect it to Claude: Settings -> Connectors -> add Higgsfield, sign in, then start a new chat so the tools load.
+
+Then:
+1. `balance`, and quote with `estimate_image_cost` / `estimate_video_cost`. Tell them the total before spending
+   (about 530 credits for 8 photos + an 8 s calm clip + 6 four-second clips at 1080p on Seedance).
+2. No photos: generate a hero photo first (`generate_image`, model `auto`, 9:16, "iPhone photo" look, subject in the lower
+   half, open sky or space in the top half for the panel), then the other angles with the hero as `image_references` so
+   it is the same car. Their own photos: `media_upload` each one.
+3. Calm shot: `generate_video` (model `auto`, mode `omni_reference`, the hero as `start_image`, 9:16, 8 s, 1080p,
+   `generate_audio: false`), prompt: one continuous shot, no cuts, subject still, very slow drift in, light shimmer.
+4. Montage: one 4 s clip per photo, same settings, each prompt with motion (pulls away, wheel turns, headlight flicks on,
+   driving POV, sweeps through a bend, fast push-in on the badge).
+5. Download the results and use them as `hold` and `clips` exactly like footage. Each 4 s clip can give two cuts
+   (in 0.3 and in 2.0).
 
 That's all. The Control Center comes from `assets/control-center-ios26.mp4`, a real iOS 26 screen recording that ships
 with the skill (Focus opens the menu at 1.1 s, Do Not Disturb is tapped, the panel comes back at 3.4 s, volume rises
