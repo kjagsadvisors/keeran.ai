@@ -1,0 +1,66 @@
+{
+ "name": "trip-control-center",
+ "hold": {
+  "src": "footage/calm-shot.mov",
+  "in": 3.0
+ },
+ "song": {
+  "file": "music/losing-it.m4a",
+  "drop": 14.605,
+  "title": "Losing It",
+  "artist": "FISHER"
+ },
+ "after": 8.0,
+ "beats_per_cut": 2,
+ "burst": 0,
+ "clips": [
+  {
+   "src": "footage/a.mov",
+   "in": 8
+  },
+  {
+   "src": "footage/b.mov",
+   "in": 64
+  },
+  {
+   "src": "footage/c.mov",
+   "in": 15
+  },
+  {
+   "src": "footage/a.mov",
+   "in": 28
+  },
+  {
+   "src": "footage/b.mov",
+   "in": 56
+  },
+  {
+   "src": "footage/c.mov",
+   "in": 116
+  },
+  {
+   "src": "footage/a.mov",
+   "in": 32
+  },
+  {
+   "src": "footage/b.mov",
+   "in": 84
+  },
+  {
+   "src": "footage/c.mov",
+   "in": 4
+  },
+  {
+   "src": "footage/a.mov",
+   "in": 44
+  },
+  {
+   "src": "footage/b.mov",
+   "in": 5
+  },
+  {
+   "src": "footage/c.mov",
+   "in": 100
+  }
+ ]
+}
