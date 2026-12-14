@@ -1,0 +1,4 @@
+interface:
+  display_name: "Golf Swing"
+  short_description: "Trace a golf swing and time the move to impact"
+  default_prompt: "Use $golf-swing to turn my clip into a slow-motion replay with a hand trail and a count from the top to impact."

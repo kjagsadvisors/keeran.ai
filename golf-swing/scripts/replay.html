@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Golf swing · Frame review</title>
+<style>
+*{box-sizing:border-box}
+:root{color-scheme:dark;--mint:#92ffda;--gold:#ffda59}
+body{margin:0;min-height:100dvh;display:grid;place-items:center;background:#05110f;color:#faf9f3;font:15px system-ui,sans-serif}
+main{width:min(100vw,760px);padding:15px 14px 24px}
+header,section,nav{display:flex;justify-content:space-between;align-items:center;gap:6px}
+header{font:bold 12px system-ui;letter-spacing:1.45px;margin:0 0 14px}
+#clock{letter-spacing:0;font:12px ui-monospace,monospace}
+figure{margin:0;background:#0c211c;border-radius:16px;overflow:hidden;line-height:0}
+canvas{display:block;width:100%;height:auto;max-height:49dvh;object-fit:contain}
+section{padding:12px 2px 0}h1{margin:0;font:italic clamp(25px,6vw,37px) Georgia;color:var(--mint)}
+strong{color:var(--gold);font-size:clamp(17px,4vw,25px);letter-spacing:-.5px;font-variant-numeric:tabular-nums}
+p{margin:6px 0;line-height:1.42;color:#c4dcd5}
+#total{font-size:14px}
+input{width:100%;height:29px;accent-color:var(--mint);cursor:pointer;margin:3px 0}
+button{background:#163b31;border:1px solid #31594f;border-radius:23px;font:bold 14px system-ui;color:#fff;cursor:pointer;min-height:42px;flex:1;white-space:nowrap}
+button:hover{border-color:white}button:focus-visible,input:focus-visible{outline:2px solid var(--gold)}
+button[aria-pressed=true],#play{background:var(--mint);color:#08201a}
+#play{flex:1.55}nav{margin:0 0 9px}footer{font-size:14px;margin-top:14px}
+</style>
+<main>
+ <header>SWING REVIEW <span id="clock"></span></header>
+ <figure><canvas id="pic" aria-label="Golf swing frame with visible grip marks"></canvas></figure>
+ <section><h1 id="phase"></h1><strong id="time"></strong></section>
+ <p id="total"></p>
+ <input id="bar" type="range" step="1" aria-label="Swing frame">
+ <nav><button id="prev" aria-label="Previous frame">−1</button><button id="play">Play ¼×</button><button id="next" aria-label="Next frame">+1</button><button id="trail" aria-pressed="true">Trail</button></nav>
+ <nav id="stops"></nav>
+ <footer><p id="note"></p><p id="legend">Mint follows the grip going back. Gold follows it coming down. Gaps mark unseen frames.</p></footer>
+</main>
+<script type="module">
+const data=/*SWING_DATA*/;
+const $=id=>document.getElementById(id), canvas=$('pic'), ctx=canvas.getContext('2d');
+const [setup,top,hit,finish]=data.stages, last=data.lo+data.frames.length-1;
+canvas.width=data.width;canvas.height=data.height;
+const photos=data.frames.map(url=>{const im=new Image();im.src=url;return im});
+const seconds=i=>data.times[i], grip=new Map(data.grip.map(([i,x,y])=>[i,[x,y]]));
+let frame=setup,show=true,running=false,sequence=0;
+$('bar').min=data.lo;$('bar').max=last;
+$('note').textContent=data.note;
+$('total').textContent='Top to impact ≈ '+(hit-top)+' frames · '+(seconds(hit)-seconds(top)).toFixed(3)+' s';
+if(!grip.size){$('trail').hidden=true;$('legend').hidden=true}
+function paint(i){
+  if(i!==frame)return;
+  ctx.drawImage(photos[i-data.lo],0,0);
+  if(!show||i>hit+3)return;
+  const width=Math.max(2,canvas.width/140);
+  ctx.lineWidth=width;ctx.lineCap='round';ctx.shadowColor='#001c18';ctx.shadowBlur=width;
+  for(const [n,pos] of grip){
+    if(n>i)break;
+    const color=n<=top?'#88ffda':'#ffda59';
+    if(grip.has(n-1)){
+      ctx.strokeStyle=color;ctx.beginPath();ctx.moveTo(...grip.get(n-1));ctx.lineTo(...pos);ctx.stroke()
+    }
+    if(n===top||n===i){
+      ctx.beginPath();ctx.arc(...pos,width*(n===top?6:2),0,Math.PI*2);
+      if(n===top){ctx.strokeStyle='#ffda59';ctx.stroke()}else{ctx.fillStyle=color;ctx.fill()}
+    }
+  }
+  ctx.shadowBlur=0;
+}
+function display(n){
+  frame=Math.max(data.lo,Math.min(n,last));$('bar').value=frame;
+  const target=frame, img=photos[target-data.lo];
+  if(img.complete&&img.naturalWidth)paint(target);else img.onload=()=>paint(target);
+  $('clock').textContent='F '+frame+' · '+seconds(frame).toFixed(3)+' s';
+  $('phase').textContent=frame<=setup?'Setup':frame<top?'Backswing':frame===top?'At the top':frame<hit?'Downswing':frame===hit?'Impact':'Finish';
+  $('time').textContent=frame<top?'':(Math.min(hit,frame)-top)+' f  /  '+(seconds(Math.min(hit,frame))-seconds(top)).toFixed(2)+' s';
+  for(const b of $('stops').children)b.setAttribute('aria-pressed',Number(b.dataset.frame)===frame)
+}
+function stop(){sequence++;running=false;$('play').textContent='Play ¼×'}
+function seek(n){stop();display(n)}
+function play(){
+  if(running)return stop();
+  if(frame===last)display(data.lo);
+  const id=++sequence, t=performance.now(), origin=seconds(frame);
+  running=true;$('play').textContent='Pause';
+  function tick(now){
+    if(id!==sequence)return;
+    let n=frame;
+    while(n<last&&seconds(n+1)<=origin+(now-t)/4000)n++;
+    if(n!==frame)display(n);
+    if(n===last)stop();else requestAnimationFrame(tick);
+  }
+  requestAnimationFrame(tick)
+}
+data.stages.forEach((n,j)=>{
+  const b=document.createElement('button');b.textContent=['Setup','Top','Impact','Finish'][j];
+  b.dataset.frame=n;b.onclick=()=>seek(n);$('stops').append(b)
+});
+$('prev').onclick=()=>seek(frame-1);$('next').onclick=()=>seek(frame+1);
+$('bar').oninput=e=>seek(+e.target.value);$('play').onclick=play;
+$('trail').onclick=()=>{show=!show;$('trail').setAttribute('aria-pressed',show);display(frame)};
+window.addEventListener('keydown',e=>{
+  if(e.target.matches('button,input'))return;
+  if(e.code==='Space'){e.preventDefault();play()}
+  if(e.key==='ArrowLeft')seek(frame-1);if(e.key==='ArrowRight')seek(frame+1)
+});
+display(setup);
+</script></html>
