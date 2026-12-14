@@ -1,0 +1,9 @@
+Use the attached Football Film Study skill to break down my team’s defense. Read SKILL.md and the charting guide first. Work with the footage here in this chat.
+
+Start with every defensive play in the games I give you. Use the official gamebooks if available. Match the footage to the log by clock, down, distance and field position. Count each snap once, keep the stops in, and tell me which plays you could actually see.
+
+Find out why drives stayed alive. Read the formation and motion, who threatened pressure, who rushed or dropped, how the protection responded, and what happened in coverage. On runs, show me the gap and the first missed fit or tackle you can see. On passes, show me where the receiver got open and whether the damage happened before or after the catch.
+
+Check what happened on the next snap after each sack. Compare similar situations where the defense got off the field and where it didn’t. Test your best explanation against both games. Separate official tracking stats from your own film read. Leave assignments you can’t see unknown.
+
+Give me the most surprising finding in one sentence, then show me how to verify it. Include a chart of all snaps and an HTML comparison I can open on my phone with a conversion and a similar stop, timestamped source links, and what to watch on each replay. Use the included scripts if code execution is available. Otherwise give me a table and the replay times in this chat.

@@ -1,0 +1,4 @@
+interface:
+  display_name: "Football Film Study"
+  short_description: "Chart defensive snaps and test why plays worked"
+  default_prompt: "Use $football-film-study to break down these games, chart each defensive snap, and show which recurring problems hold up against the stops."

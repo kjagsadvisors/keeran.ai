@@ -1,0 +1,53 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>@TITLE@</title>
+<style>
+*{box-sizing:border-box}body{--ink:#172423;--line:#d1ded9;--active:#e2f4eb;--accent:#086348;--sub:#495f5a;--paper:#fdfefd;margin:0 auto;max-width:1080px;background:var(--paper);color:var(--ink);padding:32px 22px 60px;font:16px/1.48 system-ui,sans-serif}
+@media(prefers-color-scheme:dark){body{--paper:#101514;--ink:#f4f9f6;--sub:#a4b7b0;--line:#364941;--active:#173d31;--accent:#83dfbd}select{color-scheme:dark}}
+h1,h2,p{margin:0 0 12px}h1{font-size:clamp(28px,4vw,46px);line-height:1.08;letter-spacing:-.04em}h2{font-size:21px;letter-spacing:-.03em}header{max-width:750px}small,#counts,.label{color:var(--sub);font-size:14px;font-weight:550}.label{margin-bottom:5px}section{display:grid;grid-template-columns:1fr 1fr;gap:22px;margin:24px 0}article{border-top:2px solid var(--ink);padding-top:14px;min-width:0}button,select{cursor:pointer;background:var(--paper);color:inherit;border:1px solid var(--line);border-radius:7px;padding:8px 10px;font:inherit;font-size:14px}a,button:hover{color:var(--accent)}.active,button[aria-pressed=true]{background:var(--active);color:var(--accent)}nav{display:flex;gap:7px;flex-wrap:wrap;align-items:center;margin:10px 0}video{width:100%;aspect-ratio:16/9;background:#000;border-radius:6px}#list{overflow:auto;max-height:490px}table{width:100%;border-collapse:collapse;text-align:left;font-size:14px;font-variant-numeric:tabular-nums;white-space:nowrap}th,td{border-bottom:1px solid var(--line);padding:8px 10px}th{position:sticky;top:0;background:var(--paper);color:var(--sub)}#matches{margin-left:auto}td button{padding:4px 10px} @media(max-width:680px){body{padding:22px 15px}section{grid-template-columns:1fr;gap:13px;margin:17px 0}article p{font-size:15px}td,th{padding:6px}}
+</style>
+<header><p id="counts"></p><h1>@TITLE@</h1><p>@LEAD@</p></header>
+<section><article id="A"></article><article id="B"></article></section>
+<h2>Compare any two plays</h2><p>Choose A or B to change that side of the comparison.</p>
+<nav><select id="game" aria-label="Offense"><option value="">Both teams</option></select><select id="kind" aria-label="Which snaps"><option value="film">With film</option><option value="all">All plays</option><option value="logged">Log only</option><option value="late">3rd and 4th down</option><option value="fourth">Fourth down</option><option value="after">Snap after a sack</option><option value="sacks">Sacks</option><option value="big">Gains of 20+</option><option value="td">Touchdowns</option></select><small id="matches"></small></nav>
+<div id="list"><table><thead><tr><th>Compare</th><th>Offense</th><th>Clock</th><th>Down</th><th>Ball</th><th>Result</th><th>Yards</th><th>Evidence</th></tr></thead><tbody id="body"></tbody></table></div>
+<script>
+const rows=@DATA@;
+const $=id=>document.getElementById(id),el=(t,x)=>{const b=document.createElement(t);if(x!=null)b.textContent=x;return b};
+const game=x=>x.game||x.team,film=x=>x.evidence==='film',down=x=>['','1st','2nd','3rd','4th'][+x.down]+' & '+(x.to_goal===x.distance?'goal':x.distance),clock=x=>(x.quarter==='5'?'OT':'Q'+x.quarter)+' '+x.snap_clock;
+const desc=x=>[x.target,x.kind==='pass'?x.result:x.kind].filter(Boolean).join(' · ');
+const filmed=rows.filter(film),after=new Set(rows.filter((r,i)=>i&&game(r)===game(rows[i-1])&&r.drive===rows[i-1].drive&&rows[i-1].kind==='sack'));
+const valid={all:r=>true,film,logged:r=>!film(r),late:r=>+r.down>=3,fourth:r=>r.down==='4',after:r=>after.has(r),sacks:r=>r.kind==='sack',big:r=>+r.yards>=20,td:r=>r.result==='TD'};
+const first=filmed.find(r=>after.has(r)&&+r.yards>=+r.distance&&r.down==='3'&&r.distance==='10')||filmed[0]||rows[0];
+const second=filmed.find(r=>r!==first&&r.down===first.down&&+r.yards<+r.distance&&Math.abs(+r.distance- +first.distance)<=2&&game(r)===game(first))||filmed[1]||rows[1];
+const picks={A:first,B:second};
+$('counts').textContent=rows.length+' plays logged   ·   '+filmed.length+' reviewed on film   ·   '+(rows.length-filmed.length)+' log only';
+$('game').firstElementChild.textContent='All games';
+for(const g of new Set(rows.map(game)))$('game').append(new Option(g,g));
+if(!filmed.length)$('kind').value='all';
+function panel(side){
+ const p=$(side),r=picks[side];p.replaceChildren();
+ if(!r){p.append(el('p','Choose another play to compare.'));return}
+ const tag=el('div',side+'   /   '+game(r)+'   ·   '+clock(r)+'   ·   '+down(r));tag.className='label';
+ p.append(tag,el('h2',desc(r)+'   ·   '+r.yards+' yd'));
+ if(r.clip){
+  const v=el('video');v.src=r.clip;v.controls=true;v.playsInline=true;v.preload='metadata';v.muted=true;
+  const n=el('nav');for(const speed of [1,.5,.25]){const b=el('button',speed+'×');b.onclick=()=>{v.playbackRate=speed;v.play()};n.append(b)}
+  const back=el('button','Replay');back.onclick=()=>{v.currentTime=0;v.play()};n.append(back);p.append(v,n)
+ }
+ p.append(el('p',r.observation||'The game log records this snap. No film observation is available.'));
+ if(r.tracking)p.append(el('p',r.tracking));
+ if(r.source){const a=el('a','Watch at '+Math.floor(r.start/60)+':'+String(Math.floor(r.start%60)).padStart(2,'0')+' ↗');a.href=r.source;a.target='_blank';a.rel='noopener';p.append(a)}
+ if(r.drive_result)p.append(el('small','  ·  Drive ended in '+r.drive_result.toLowerCase()))
+}
+function draw(){
+ const items=rows.filter(r=>(!$('game').value||$('game').value===game(r))&&valid[$('kind').value](r));$('body').replaceChildren();$('matches').textContent=items.length+' plays';
+ for(const r of items){
+  const tr=el('tr'),cell=el('td');tr.append(cell);
+  for(const side of ['A','B']){
+   const b=el('button',side);b.setAttribute('aria-pressed',String(picks[side]===r));b.setAttribute('aria-label','Set '+side+' to '+game(r)+' '+clock(r));b.onclick=()=>{picks[side]=r;panel(side);draw();$(side).scrollIntoView({block:'nearest'})};cell.append(b)
+  }
+  for(const x of [game(r),clock(r),down(r),r.field||'–',desc(r),r.yards,r.evidence])tr.append(el('td',x));$('body').append(tr)
+ }
+}
+$('game').onchange=$('kind').onchange=draw;panel('A');panel('B');draw();
+</script></html>
