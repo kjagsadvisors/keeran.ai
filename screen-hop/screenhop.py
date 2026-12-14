@@ -30,6 +30,19 @@ import numpy as np
 import cv2
 
 OUT_W, OUT_H = 1080, 1920
+
+
+def ffmpeg_bin():
+    """System ffmpeg, else the one bundled with `pip install imageio-ffmpeg` (Claude chat / Cowork sandboxes have no
+    Homebrew, so pip is the only way in)."""
+    import shutil
+    if shutil.which("ffmpeg"):
+        return "ffmpeg"
+    try:
+        import imageio_ffmpeg
+        return imageio_ffmpeg.get_ffmpeg_exe()
+    except Exception:
+        return None
 SRC_SCALE = 2  # photos kept at 2x the strip size so zoomed-in steps stay sharp
 
 
@@ -44,11 +57,12 @@ def read_photo(path):
     im = cv2.imread(path, cv2.IMREAD_COLOR)
     if im is None:  # HEIC etc: macOS converts it with sips; elsewhere Pillow (+ pillow-heif) if installed
         tmp = tempfile.mktemp(suffix=".jpg")
-        try:
-            subprocess.run(["sips", "-s", "format", "jpeg", path, "--out", tmp], capture_output=True)
-            im = cv2.imread(tmp)
-        except FileNotFoundError:
-            pass
+        if sys.platform == "darwin":
+            try:
+                subprocess.run(["sips", "-s", "format", "jpeg", path, "--out", tmp], capture_output=True)
+                im = cv2.imread(tmp)
+            except FileNotFoundError:
+                pass
     if im is None:
         try:
             from PIL import Image, ImageOps
@@ -316,8 +330,10 @@ def timeline(chain, spec):
 
 def cmd_render(a):
     import shutil
-    if not shutil.which("ffmpeg"):
-        sys.exit("ffmpeg isn't installed: `brew install ffmpeg` (Mac) or `winget install ffmpeg` (Windows), then run again")
+    ff = ffmpeg_bin()
+    if not ff:
+        sys.exit("ffmpeg isn't installed: `python3 -m pip install imageio-ffmpeg` (works anywhere, including Claude's "
+                 "sandbox), or `brew install ffmpeg` (Mac) / `winget install ffmpeg` (Windows), then run again")
     spec = json.load(open(a.spec))
     base = os.path.dirname(os.path.abspath(a.spec))
     chain = Chain(spec, base)
@@ -327,7 +343,7 @@ def cmd_render(a):
     silent = os.path.splitext(out)[0] + "-upload.mp4"  # silent: post this one and add the song in Instagram/TikTok
     frame = spec.get("frame", "square")
     vw, vh = (OUT_W, OUT_H) if frame == "9:16" else (chain.W, chain.H)
-    enc = subprocess.Popen(["ffmpeg", "-v", "error", "-y", "-f", "rawvideo", "-pix_fmt", "bgr24", "-s", f"{vw}x{vh}",
+    enc = subprocess.Popen([ff, "-v", "error", "-y", "-f", "rawvideo", "-pix_fmt", "bgr24", "-s", f"{vw}x{vh}",
                             "-r", str(fps), "-i", "-", "-c:v", "libx264", "-preset", "medium", "-crf", "16",
                             "-profile:v", "high", "-level", "4.2", "-pix_fmt", "yuv420p", "-color_primaries", "bt709",
                             "-color_trc", "bt709", "-colorspace", "bt709", "-movflags", "+faststart", silent],
@@ -349,7 +365,7 @@ def cmd_render(a):
         if not os.path.exists(song):
             print(f"music file {music} not found: the video is silent", file=sys.stderr); song = None
     if song:
-        r = subprocess.run(["ffmpeg", "-v", "error", "-y", "-i", silent, "-i", song,
+        r = subprocess.run([ff, "-v", "error", "-y", "-i", silent, "-i", song,
                             "-t", str(dur), "-map", "0:v", "-map", "1:a", "-c:v", "copy", "-c:a", "aac", "-b:a", "192k", "-movflags", "+faststart",
                             "-af", f"afade=t=out:st={max(dur - 0.5, 0)}:d=0.5", out])
         if r.returncode != 0:
@@ -388,20 +404,29 @@ def fetch_song(out, url=None):
     if os.path.exists(out):
         return out
     base = os.path.splitext(out)[0]
-    for extra in ([], ["--cookies-from-browser", "chrome"]):
+    import shutil
+    ytdlp = ["yt-dlp"] if shutil.which("yt-dlp") else [sys.executable, "-m", "yt_dlp"]
+    ff = ffmpeg_bin()
+    if ff and ff != "ffmpeg":
+        ytdlp += ["--ffmpeg-location", ff]
+    tries = [[]] + ([["--cookies-from-browser", "chrome"]] if sys.platform in ("darwin", "win32") else [])
+    for extra in tries:
         try:
-            r = subprocess.run(["yt-dlp", "--no-update", "-q", "-x", "--audio-format", "m4a", "-o", base + ".%(ext)s",
+            r = subprocess.run([*ytdlp, "--no-update", "-q", "-x", "--audio-format", "m4a", "-o", base + ".%(ext)s",
                                 *extra, url or REF_REEL], capture_output=True, text=True, timeout=180)
         except FileNotFoundError:
-            print("yt-dlp isn't installed, so the song can't be pulled (`brew install yt-dlp`)", file=sys.stderr)
+            print("yt-dlp isn't installed, so the song can't be pulled (`python3 -m pip install yt-dlp`)", file=sys.stderr)
             return None
         except subprocess.TimeoutExpired:
             continue
         if r.returncode == 0 and os.path.exists(base + ".m4a"):
             return base + ".m4a"
-    print("couldn't pull the song off Instagram (it may want a login): the video is rendered silent. Log in to "
-          "Instagram in Chrome and run `python3 screenhop.py song --browser chrome`, or set \"music\" to your own "
-          "file, then render again", file=sys.stderr)
+        if "No module named yt_dlp" in (r.stderr or ""):
+            print("yt-dlp isn't installed, so the song can't be pulled (`python3 -m pip install yt-dlp`)", file=sys.stderr)
+            return None
+    print("couldn't pull the song off Instagram (it may want a login, or this sandbox can't reach Instagram): the "
+          "video is rendered silent. Post it and pick \"vintage vuitton\" by earfzilla in Instagram's music picker, "
+          "or set \"music\" to your own audio file and render again", file=sys.stderr)
     return None
 
 

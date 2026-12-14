@@ -16,6 +16,23 @@ Read `TASTE.md` before choosing anything.
 
 ## Setup (once)
 
+First work out where you're running: `uname -s; which brew; ls /mnt/user-data 2>/dev/null`.
+
+**Claude chat (claude.ai, desktop or phone app) or Cowork** — a Linux sandbox: no Homebrew, no Photos app, no
+Chrome. Everything comes from pip:
+
+```bash
+python3 -m pip install -q opencv-python-headless numpy pillow pillow-heif imageio-ffmpeg yt-dlp \
+  || python3 -m pip install -q --break-system-packages opencv-python-headless numpy pillow pillow-heif imageio-ffmpeg yt-dlp
+python3 -c "import cv2, numpy, imageio_ffmpeg; print('ok')"     # check before going on
+```
+
+Use `opencv-python-headless` here, not `opencv-python`: the normal build needs desktop libraries (libGL) that the
+sandbox doesn't have, and `import cv2` fails. `imageio-ffmpeg` brings its own ffmpeg, and the script finds it. If
+code execution is off, ask them to turn it on (Settings → Capabilities) — the skill can't render without it.
+
+**Claude Code on a Mac or PC:**
+
 ```bash
 brew install ffmpeg yt-dlp            # Windows: winget install ffmpeg yt-dlp
 python3 -m pip install opencv-python numpy \
@@ -24,24 +41,33 @@ python3 -c "import cv2, numpy" && ffmpeg -version | head -1      # check before 
 ```
 
 No Homebrew? Install it first (brew.sh), or use a venv: `python3 -m venv ~/.screenhop && ~/.screenhop/bin/pip install
-opencv-python numpy`, then run the script with `~/.screenhop/bin/python`. Missing `yt-dlp` only costs the song: the
-video still renders, silent.
+opencv-python numpy imageio-ffmpeg`, then run the script with `~/.screenhop/bin/python`.
 
-The song: every render pulls the exact sound this edit is cut to, "vintage vuitton" by earfzilla, straight off the
-reference reel (saved as `song.m4a` next to the spec, reused after that). If Instagram wants a login it retries
-with Chrome's, and if that fails too the render still finishes, silent (say so, and point them to the music picker). `"music": "<reel or TikTok link>"` pulls a different sound, `"music": "file.m4a"` uses your own,
-`"music": "none"` renders silent.
+The song: every render tries to pull the exact sound this edit is cut to, "vintage vuitton" by earfzilla, straight
+off the reference reel (saved as `song.m4a` next to the spec, reused after that). If Instagram wants a login it
+retries with Chrome's (Mac/PC only). In Claude chat and Cowork the sandbox usually can't reach Instagram, so expect
+a silent video: that's fine, it's the file they'd post anyway. Tell them up front, then point them to Instagram's
+music picker. `"music": "<reel or TikTok link>"` pulls a different sound, `"music": "file.m4a"` uses an audio file
+they upload, `"music": "none"` renders silent.
 
 ## 1. Get the photos: ask them to upload
 
-**Recommend the person uploads the photos themselves** (drag them into the chat or drop a folder): 10-20 photos
-from one trip, summer or year, the ones they'd actually post. Work from the original files: if the photos came in
-as chat images, use the saved file paths the chat gives you; if there are none, or they're small compressed copies,
-ask for the folder they're in (dragging the folder onto the chat pastes its path). iPhone HEIC files are fine. They know who should be in it and what it's about;
+**Recommend the person uploads the photos themselves**: 10-20 photos from one trip, summer or year, the ones they'd
+actually post. Where they land depends on where you're running:
+
+- **Claude chat:** they attach the photos to the message. The files are in `/mnt/user-data/uploads/` (check with
+  `ls`). If a photo only shows up as an image in the chat and not as a file there, ask them to attach it again as a
+  file. Photos sent from the phone app are often compressed, so ask for originals if they look soft. Save the video
+  to `/mnt/user-data/outputs/` so they can download it.
+- **Cowork:** ask them to point Cowork at the folder the photos are in, and work from there.
+- **Claude Code:** use the file paths the chat gives you, or ask for the folder (dragging it onto the chat pastes
+  its path).
+
+iPhone HEIC files are fine everywhere (Pillow + pillow-heif read them). They know who should be in it and what it's about;
 picking from thousands of library photos by guesswork goes wrong. Ask once what the reel is about (the trip, the
 people, the vibe) and which grade they want (hard flash or light).
 
-If they'd rather Claude look, ask which trip or months, then browse the Photos app with computer control (Trips and
+If they'd rather Claude look (Claude Code on their own computer only), ask which trip or months, then browse the Photos app with computer control (Trips and
 shared albums first; Photos search understands objects and dates, e.g. "sunglasses 2026") or pull their Instagram
 carousels with gallery-dl. Show the shortlist as a contact sheet before using any of it.
 

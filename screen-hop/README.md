@@ -19,11 +19,19 @@ photos, ten seconds, square MP4.
 
 ## Install
 
-Paste this link into Claude Code and say "set up the screen-hop skill":
+Works in Claude chat (claude.ai, the desktop and phone apps), Cowork and Claude Code.
+
+**Claude chat or Cowork:** paste this link and say "set up the screen-hop skill and make me a screen-hop with these
+photos", with your photos attached:
 
 `https://github.com/kjagsadvisors/keeran.ai/tree/main/screen-hop`
 
-Claude copies the folder into `~/.claude/skills/` and installs what's missing (ffmpeg, yt-dlp, Python with OpenCV
-and NumPy). Then drop in your photos and say "make a screen-hop with these".
+Code execution has to be on (Settings → Capabilities). Claude installs what it needs with pip. The sandbox usually
+can't reach Instagram, so the video comes out without the song: add "vintage vuitton" by earfzilla in Instagram's
+music picker when you post.
+
+**Claude Code:** paste the same link and say "set up the screen-hop skill". Claude copies the folder into
+`~/.claude/skills/` and installs what's missing (ffmpeg, yt-dlp, Python with OpenCV and NumPy). Then drop in your
+photos and say "make a screen-hop with these".
 
 Example spec: `examples/spec.json`.
