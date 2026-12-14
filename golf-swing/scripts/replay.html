@@ -2,36 +2,63 @@
 <html lang="en">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Golf swing · Frame review</title>
+<title>Golf swing analysis</title>
 <style>
 *{box-sizing:border-box}
-:root{color-scheme:dark;--mint:#92ffda;--gold:#ffda59}
-body{margin:0;min-height:100dvh;display:grid;place-items:center;background:#05110f;color:#faf9f3;font:15px system-ui,sans-serif}
-main{width:min(100vw,760px);padding:15px 14px 24px}
-header,section,nav{display:flex;justify-content:space-between;align-items:center;gap:6px}
-header{font:bold 12px system-ui;letter-spacing:1.45px;margin:0 0 14px}
-#clock{letter-spacing:0;font:12px ui-monospace,monospace}
-figure{margin:0;background:#0c211c;border-radius:16px;overflow:hidden;line-height:0}
-canvas{display:block;width:100%;height:auto;max-height:49dvh;object-fit:contain}
-section{padding:12px 2px 0}h1{margin:0;font:italic clamp(25px,6vw,37px) Georgia;color:var(--mint)}
-strong{color:var(--gold);font-size:clamp(17px,4vw,25px);letter-spacing:-.5px;font-variant-numeric:tabular-nums}
-p{margin:6px 0;line-height:1.42;color:#c4dcd5}
-#total{font-size:14px}
-input{width:100%;height:29px;accent-color:var(--mint);cursor:pointer;margin:3px 0}
-button{background:#163b31;border:1px solid #31594f;border-radius:23px;font:bold 14px system-ui;color:#fff;cursor:pointer;min-height:42px;flex:1;white-space:nowrap}
-button:hover{border-color:white}button:focus-visible,input:focus-visible{outline:2px solid var(--gold)}
-button[aria-pressed=true],#play{background:var(--mint);color:#08201a}
-#play{flex:1.55}nav{margin:0 0 9px}footer{font-size:14px;margin-top:14px}
+:root{color-scheme:dark;--mint:#92ffda;--gold:#ffda59;--ink:#071a16}
+body{margin:0;background:var(--ink);color:#fcfffa;font:15px/1.35 -apple-system,BlinkMacSystemFont,system-ui,sans-serif}
+main{margin:auto;width:min(100%,660px);padding:18px 18px 28px}
+header,nav,.stages,.summary{display:flex;justify-content:space-between;align-items:center;gap:6px}
+header{font-weight:750;font-size:12px;letter-spacing:1.3px;margin-bottom:14px}
+header b:before{content:'';display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--mint);margin-right:7px}
+#clock{font:12px ui-monospace,Menlo,monospace;letter-spacing:0;color:#d2e5df}
+figure{margin:0;background:#102e25;border-radius:18px;overflow:hidden;display:flex;align-items:center;border:1px solid #25463e}
+canvas{display:block;max-width:100%;height:auto}
+#pic{width:48%;max-height:52dvh;object-fit:contain}
+.summary{flex-direction:column;align-items:flex-start;gap:0;padding:12px 14px;flex:1}
+small,h2{font-weight:750;font-size:11px;text-transform:uppercase;letter-spacing:1.25px;color:var(--mint);margin:0}
+h1{font:italic 28px/1.1 Georgia,serif;letter-spacing:-.8px;margin:6px 0 16px;color:white}
+.line{width:100%;border-top:1px solid #416256;margin-bottom:16px}
+#time{color:var(--gold);font-weight:750;font-size:clamp(28px,8.7vw,45px);line-height:1.05;margin:6px 0 4px;letter-spacing:-1.3px;font-variant-numeric:tabular-nums}
+#total{color:#d4e8e1;font-size:14px}
+#steps{display:flex;gap:3px;width:100%;height:7px;margin-top:16px}
+#steps i{border-radius:2px;background:#3c564f;flex:1}
+#steps i.on{background:var(--gold)}
+input{width:100%;height:27px;accent-color:var(--mint);cursor:pointer;margin:7px 0 5px}
+button{font:650 14px system-ui,sans-serif;cursor:pointer;min-height:40px;padding:5px 3px;border-radius:24px;flex:1;white-space:nowrap;background:#153b31;border:1px solid #33574e;color:#fff}
+button:hover{border-color:#fff}button:focus-visible,input:focus-visible{outline:2px solid var(--gold)}
+button[aria-pressed=true],#play{background:var(--mint);color:var(--ink)}
+#play{flex:1.42}nav{margin:0 0 8px}
+#stops button{border-radius:9px}
+#stops [aria-pressed=true]{color:var(--ink);background:var(--gold);border-color:var(--gold)}
+footer{border-top:1px solid #34554a;padding-top:19px;margin-top:19px}
+footer h2{font-size:13px}p{margin:5px 0 12px;font-size:18px;line-height:1.26;font-weight:590;letter-spacing:-.3px}
+.stages{display:grid;grid-template-columns:1fr 1fr;gap:9px}
+.stages div{position:relative;overflow:hidden;border-radius:12px;background:#102e25}
+.stages canvas{width:100%;max-height:32dvh;object-fit:contain}
+.stages span{position:absolute;left:7px;bottom:7px;font-size:12px;font-weight:750;background:#041512e6;border-radius:20px;padding:4px 9px}
+#practice{border-left:3px solid var(--gold);padding-left:13px;margin:18px 0}
+#practice h2{color:var(--gold)}
+#legend{font-size:14px;font-weight:400;letter-spacing:0;color:#bbd7cc;line-height:1.45}
+.wide figure{display:block}.wide #pic{width:100%}.wide .summary{display:grid;grid-template-columns:1fr auto;gap:3px 15px;align-items:center}
+.wide .summary small{grid-row:1}.wide h1,.wide #time{font-size:24px;margin:0}.wide .line,.wide #steps{display:none}
+.wide #total{grid-column:2}
+@media(max-width:359px){main{padding:13px 11px}.summary{padding:6px 9px}h1{font-size:23px}.summary small{font-size:10px}button{font-size:12px}header{font-size:11px}}
+[hidden]{display:none!important}
 </style>
 <main>
- <header>SWING REVIEW <span id="clock"></span></header>
- <figure><canvas id="pic" aria-label="Golf swing frame with visible grip marks"></canvas></figure>
- <section><h1 id="phase"></h1><strong id="time"></strong></section>
- <p id="total"></p>
+ <header><b>SWING ANALYSIS</b><span id="clock"></span></header>
+ <figure><canvas id="pic" aria-label="Golf swing frame with visible grip marks"></canvas>
+ <div class="summary"><small>Replay</small><h1 id="phase"></h1><div class="line"></div><small>Top to impact</small><strong id="time"></strong><div id="total"></div><div id="steps"></div></div></figure>
  <input id="bar" type="range" step="1" aria-label="Swing frame">
  <nav><button id="prev" aria-label="Previous frame">−1</button><button id="play">Play ¼×</button><button id="next" aria-label="Next frame">+1</button><button id="trail" aria-pressed="true">Trail</button></nav>
  <nav id="stops"></nav>
- <footer><p id="note"></p><p id="legend">Mint follows the grip going back. Gold follows it coming down. Gaps mark unseen frames.</p></footer>
+ <footer>
+  <section id="finding"><h2>Swing feedback</h2><p id="note"></p></section>
+  <div class="stages"><div><canvas id="before"></canvas><span>Setup</span></div><div><canvas id="after"></canvas><span>Impact</span></div></div>
+  <section id="practice"><h2>Next drill</h2><p id="drill"></p></section>
+  <p id="legend">Mint tracks the grip going back. Gold tracks it coming down. Gaps mark unseen frames.</p>
+ </footer>
 </main>
 <script type="module">
 const data=/*SWING_DATA*/;
@@ -43,7 +70,22 @@ const seconds=i=>data.times[i], grip=new Map(data.grip.map(([i,x,y])=>[i,[x,y]])
 let frame=setup,show=true,running=false,sequence=0;
 $('bar').min=data.lo;$('bar').max=last;
 $('note').textContent=data.note;
-$('total').textContent='Top to impact ≈ '+(hit-top)+' frames · '+(seconds(hit)-seconds(top)).toFixed(3)+' s';
+$('finding').hidden=!data.note;
+$('practice').hidden=!data.drill;$('drill').textContent=data.drill||'';
+document.body.classList.toggle('wide',data.width/data.height>.82);
+$('time').textContent=(seconds(hit)-seconds(top)).toFixed(2)+' s';
+$('total').textContent=(hit-top)+(hit-top===1?' frame':' frames');
+const cells=Math.min(20,hit-top);
+$('steps').innerHTML='<i></i>'.repeat(cells);
+for(const [id,i,color] of [['before',setup,'#92ffda'],['after',hit,'#ffda59']]){
+ const c=$(id),g=c.getContext('2d'),im=photos[i-data.lo];c.width=data.width;c.height=data.height;
+ im.decode().then(()=>{
+  g.drawImage(im,0,0);
+  if(!grip.has(i))return;
+  const w=Math.max(data.width,data.height)/138;
+  g.strokeStyle=color;g.lineWidth=w;g.beginPath();g.arc(...grip.get(i),w*7,0,2*Math.PI);g.stroke()
+ });
+}
 if(!grip.size){$('trail').hidden=true;$('legend').hidden=true}
 function paint(i){
   if(i!==frame)return;
@@ -69,8 +111,9 @@ function display(n){
   const target=frame, img=photos[target-data.lo];
   if(img.complete&&img.naturalWidth)paint(target);else img.onload=()=>paint(target);
   $('clock').textContent='F '+frame+' · '+seconds(frame).toFixed(3)+' s';
-  $('phase').textContent=frame<=setup?'Setup':frame<top?'Backswing':frame===top?'At the top':frame<hit?'Downswing':frame===hit?'Impact':'Finish';
-  $('time').textContent=frame<top?'':(Math.min(hit,frame)-top)+' f  /  '+(seconds(Math.min(hit,frame))-seconds(top)).toFixed(2)+' s';
+  $('phase').textContent=frame<=setup?'Setup':frame<top?'Backswing':frame===top?'Top':frame<hit?'Downswing':frame===hit?'Impact':'Finish';
+  const progress=(Math.min(hit,frame)-top)/(hit-top);
+  Array.from($('steps').children).forEach((cell,k)=>cell.classList.toggle('on',k<Math.round(cells*progress)));
   for(const b of $('stops').children)b.setAttribute('aria-pressed',Number(b.dataset.frame)===frame)
 }
 function stop(){sequence++;running=false;$('play').textContent='Play ¼×'}

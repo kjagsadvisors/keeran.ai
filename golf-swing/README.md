@@ -1,6 +1,6 @@
 # Golf Swing
 
-See exactly how long it takes to go from the top of your swing to the ball. Upload one video and get a replay you can scrub frame by frame on your phone. The grip trail changes from mint to gold at the top.
+Upload one swing and get an interactive replay with a hand trail, downswing timing, side-by-side setup and impact frames, feedback on your shot and a drill to try next.
 
 ## Try it in ChatGPT
 
@@ -20,7 +20,7 @@ Keep the camera still. Leave room above your head for the club and keep the ball
 
 ## What you get
 
-Open the HTML file in a browser. Jump to setup, top, impact or finish. Press Play for quarter speed, use the slider or step one frame at a time. Toggle Trail to see the untouched frames underneath.
+Open the HTML file in a browser. Jump to setup, top, impact or finish. Press Play for quarter speed, use the slider or step one frame at a time. Toggle Trail to see the untouched frames underneath. Scroll below the controls to read the feedback, compare setup and impact and see your next drill.
 
 The count starts at zero at the top. Seconds come from the clip’s timestamps. If you filmed in slow motion, tell your agent the capture and playback rates. A single view can show what the hands did in the image. It can’t reliably give you club speed, face angle or a 3D swing path.
 

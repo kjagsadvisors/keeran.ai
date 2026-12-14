@@ -73,7 +73,7 @@ def build(a):
         prev = i
     lo, hi = max(0, start - 5), min(len(t), end + 6)
     payload = dict(stages=stages, grip=grip, times=t, width=w, height=h, lo=lo,
-                   note=str(m.get('note', ''))[:230], frames=[])
+                   note=str(m.get('note', ''))[:230], drill=str(m.get('drill', ''))[:230], frames=[])
     for i in range(lo, hi):
         raw = (a.folder / f'{i:04d}.jpg').read_bytes()
         payload['frames'].append('data:image/jpeg;base64,' + base64.b64encode(raw).decode())

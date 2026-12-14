@@ -5,7 +5,7 @@ description: Review a user's golf swing video and produce a standalone interacti
 
 # Golf Swing
 
-Deliver a replay of the user’s actual shot, a short observation supported by named frames and one way to compare the next shot. Work from the original file if possible. Frame numbers in a converted preview can differ from the source.
+Deliver a replay of the user’s actual shot, a short observation supported by named frames and a drill the golfer can try on the next shot. Include the observation and drill inside the HTML file below the replay. Work from the original file if possible. Frame numbers in a converted preview can differ from the source.
 
 ## Choose the shot
 
@@ -41,11 +41,12 @@ Write `marks.json` with integer event indices and grip rows of the form `[frame,
   "impact": 48,
   "finish": 72,
   "grip": [[36, 214, 237], [37, 210, 230], [38, 212, 233]],
-  "note": "Contact is estimated between frames 48 and 49. The ball first moves in frame 49."
+  "note": "The grip pauses briefly at the top in frames 37 and 38.",
+  "drill": "Film three swings with the same club. Compare the length of the pause on each one."
 }
 ```
 
-If the hands cannot be tracked, supply an empty grip array and mention why. The tool hides the trail control. Keep the note short and specific to the shot.
+If the hands cannot be tracked, supply an empty grip array and mention why. The tool hides the trail control. Keep the note short and specific to this swing. Give one practical drill tied to that observation, including what the golfer should compare. The viewer shows setup and impact side by side and highlights marked grips. Avoid guessing at causes or prescribing a correction from a single view.
 
 ```sh
 python3 scripts/swing.py build frames marks.json swing-review.html
