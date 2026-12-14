@@ -34,16 +34,20 @@ Check for the Higgsfield tools first (`balance`, `generate_video`). If they're m
 
 Then:
 1. `balance`, and quote with `estimate_image_cost` / `estimate_video_cost`. Tell them the total before spending
-   (about 530 credits for 8 photos + an 8 s calm clip + 6 four-second clips at 1080p on Seedance).
-2. No photos: generate a hero photo first (`generate_image`, model `auto`, 9:16, "iPhone photo" look, subject in the lower
-   half, open sky or space in the top half for the panel), then the other angles with the hero as `image_references` so
-   it is the same car. Their own photos: `media_upload` each one.
-3. Calm shot: `generate_video` (model `auto`, mode `omni_reference`, the hero as `start_image`, 9:16, 8 s, 1080p,
-   `generate_audio: false`), prompt: one continuous shot, no cuts, subject still, very slow drift in, light shimmer.
-4. Montage: one 4 s clip per photo, same settings, each prompt with motion (pulls away, wheel turns, headlight flicks on,
-   driving POV, sweeps through a bend, fast push-in on the badge).
-5. Download the results and use them as `hold` and `clips` exactly like footage. Each 4 s clip can give two cuts
-   (in 0.3 and in 2.0).
+   (about 470 credits for 7 photos + an 8 s calm clip + 6 five-second clips on Cinema Studio 3.0 at 1080p).
+2. **It has to look like a phone shoot, not a render** (first try with glossy sunset photos and moving-car clips read as
+   fake). No photos: generate a hero first (`generate_image`, model `auto`, 9:16): "candid vertical iPhone photo"
+   of the car parked on an ordinary street, overcast or flat light, real clutter (other parked cars, a sign, wet asphalt,
+   leaves, road grime), "slightly underexposed, mild phone noise, no HDR glow, no CGI sheen". Subject in the lower half,
+   sky or building in the top half for the panel. Then the details (wheel, headlight, rear, interior through the open
+   door, badge, low side) with the hero as `image_references`. Their own photos: `media_upload` each one.
+3. Video model `cinematic_studio_3_0`, `start_image` = the photo, 9:16, 1080p, `generate_audio: false`.
+   **Only the camera moves.** The car stays parked, wheels don't turn, nobody's hands: "real handheld iPhone video ...
+   the car does not move ... ordinary phone footage, no grading, no tricks". Calm shot: 8 s, tiny hand sway, a slow
+   step closer, drizzle or a branch moving. Montage: 5 s each, one slow move (tilt up the wheel, slide across the
+   headlight, walk up behind, lean in through the door, push in on the badge, track along the side).
+4. Download the results and use them as `hold` and `clips` exactly like footage. Each 5 s clip can give two cuts
+   (in 0.3 and in 2.4).
 
 That's all. The Control Center comes from `assets/control-center-ios26.mp4`, a real iOS 26 screen recording that ships
 with the skill (Focus opens the menu at 1.1 s, Do Not Disturb is tapped, the panel comes back at 3.4 s, volume rises
