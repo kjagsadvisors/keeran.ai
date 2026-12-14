@@ -20,7 +20,7 @@ Keep the camera still. Leave room above your head for the club and keep the ball
 
 ## What you get
 
-Open the HTML file in a browser. Jump to setup, top, impact or finish. Press Play for quarter speed, use the slider or step one frame at a time. Toggle Trail to see the untouched frames underneath. Scroll below the controls to read the feedback, compare setup and impact and see your next drill.
+Open the HTML file in a browser. Jump to setup, top, impact or finish. Press Play for quarter speed, use the slider or step one frame at a time. Toggle Trail to see the untouched frames underneath. The arc fills from the top of your backswing to impact. Scroll down for feedback and your next drill. Tap Overlay and drag the slider to compare your setup with impact. Tap Side by side to put both frames back on screen. Dashed lines mark grip height when the hands are visible.
 
 The count starts at zero at the top. Seconds come from the clip’s timestamps. If you filmed in slow motion, tell your agent the capture and playback rates. A single view can show what the hands did in the image. It can’t reliably give you club speed, face angle or a 3D swing path.
 

@@ -2,63 +2,107 @@
 <html lang="en">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Golf swing analysis</title>
+<title>Swing review</title>
 <style>
 *{box-sizing:border-box}
-:root{color-scheme:dark;--mint:#92ffda;--gold:#ffda59;--ink:#071a16}
-body{margin:0;background:var(--ink);color:#fcfffa;font:15px/1.35 -apple-system,BlinkMacSystemFont,system-ui,sans-serif}
-main{margin:auto;width:min(100%,660px);padding:18px 18px 28px}
-header,nav,.stages,.summary{display:flex;justify-content:space-between;align-items:center;gap:6px}
-header{font-weight:750;font-size:12px;letter-spacing:1.3px;margin-bottom:14px}
-header b:before{content:'';display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--mint);margin-right:7px}
-#clock{font:12px ui-monospace,Menlo,monospace;letter-spacing:0;color:#d2e5df}
-figure{margin:0;background:#102e25;border-radius:18px;overflow:hidden;display:flex;align-items:center;border:1px solid #25463e}
-canvas{display:block;max-width:100%;height:auto}
-#pic{width:48%;max-height:52dvh;object-fit:contain}
-.summary{flex-direction:column;align-items:flex-start;gap:0;padding:12px 14px;flex:1}
-small,h2{font-weight:750;font-size:11px;text-transform:uppercase;letter-spacing:1.25px;color:var(--mint);margin:0}
-h1{font:italic 28px/1.1 Georgia,serif;letter-spacing:-.8px;margin:6px 0 16px;color:white}
-.line{width:100%;border-top:1px solid #416256;margin-bottom:16px}
-#time{color:var(--gold);font-weight:750;font-size:clamp(28px,8.7vw,45px);line-height:1.05;margin:6px 0 4px;letter-spacing:-1.3px;font-variant-numeric:tabular-nums}
-#total{color:#d4e8e1;font-size:14px}
-#steps{display:flex;gap:3px;width:100%;height:7px;margin-top:16px}
-#steps i{border-radius:2px;background:#3c564f;flex:1}
-#steps i.on{background:var(--gold)}
-input{width:100%;height:27px;accent-color:var(--mint);cursor:pointer;margin:7px 0 5px}
-button{font:650 14px system-ui,sans-serif;cursor:pointer;min-height:40px;padding:5px 3px;border-radius:24px;flex:1;white-space:nowrap;background:#153b31;border:1px solid #33574e;color:#fff}
-button:hover{border-color:#fff}button:focus-visible,input:focus-visible{outline:2px solid var(--gold)}
-button[aria-pressed=true],#play{background:var(--mint);color:var(--ink)}
-#play{flex:1.42}nav{margin:0 0 8px}
-#stops button{border-radius:9px}
-#stops [aria-pressed=true]{color:var(--ink);background:var(--gold);border-color:var(--gold)}
-footer{border-top:1px solid #34554a;padding-top:19px;margin-top:19px}
-footer h2{font-size:13px}p{margin:5px 0 12px;font-size:18px;line-height:1.26;font-weight:590;letter-spacing:-.3px}
-.stages{display:grid;grid-template-columns:1fr 1fr;gap:9px}
-.stages div{position:relative;overflow:hidden;border-radius:12px;background:#102e25}
-.stages canvas{width:100%;max-height:32dvh;object-fit:contain}
-.stages span{position:absolute;left:7px;bottom:7px;font-size:12px;font-weight:750;background:#041512e6;border-radius:20px;padding:4px 9px}
-#practice{border-left:3px solid var(--gold);padding-left:13px;margin:18px 0}
-#practice h2{color:var(--gold)}
-#legend{font-size:14px;font-weight:400;letter-spacing:0;color:#bbd7cc;line-height:1.45}
-.wide figure{display:block}.wide #pic{width:100%}.wide .summary{display:grid;grid-template-columns:1fr auto;gap:3px 15px;align-items:center}
-.wide .summary small{grid-row:1}.wide h1,.wide #time{font-size:24px;margin:0}.wide .line,.wide #steps{display:none}
-.wide #total{grid-column:2}
-@media(max-width:359px){main{padding:13px 11px}.summary{padding:6px 9px}h1{font-size:23px}.summary small{font-size:10px}button{font-size:12px}header{font-size:11px}}
+:root{color-scheme:dark;--ink:#0a1513;--field:#112421;--lift:#1b332e;--line:#2c443e;--lime:#d7fc75;--mint:#7af5da;--pale:#a8bfb7;--paper:#f6faf2;--mono:ui-monospace,Menlo,Consolas,monospace}
+body{margin:0;background:var(--ink);color:var(--paper);font:15px/1.36 -apple-system,BlinkMacSystemFont,system-ui,sans-serif;font-variant-numeric:tabular-nums;-webkit-font-smoothing:antialiased}
+main{width:min(100%,630px);padding:0 clamp(12px,4vw,22px) 30px;margin:auto}
+header,nav,.row,.stamp,.readout,.heading{display:flex;align-items:center;justify-content:space-between;gap:6px}
+header{height:54px}
+header .row{font-size:19px;letter-spacing:-.8px;font-weight:700;gap:9px}
+header svg{width:27px;height:29px}
+#clock,.stamp{font:11px var(--mono);color:var(--pale)}
+figure{margin:0;border-radius:19px;background:linear-gradient(130deg,#23423a,var(--field) 85%);overflow:hidden;display:grid;grid-template-columns:51% 49%;box-shadow:0 0 0 1px #ffffff12}
+.screen{position:relative;background:#030a08;display:grid;place-items:center;overflow:hidden}
+canvas{width:100%;display:block;object-fit:contain}
+#pic{height:auto;max-height:min(55dvh,515px)}
+#phase,.stages span{position:absolute;bottom:10px;left:10px;font-size:13px;font-weight:650;background:#06100dda;padding:5px 12px;border-radius:24px;color:white;letter-spacing:-.25px}
+.stats{display:flex;flex-direction:column;justify-content:center;padding:12px 9%;gap:clamp(9px,3vw,24px);min-width:0}
+small,h2{margin:0;color:var(--pale);font-weight:690;font-size:11px;letter-spacing:1.2px;text-transform:uppercase}
+.stats small{text-align:center;color:#e7f3ed}
+.dial{position:relative;aspect-ratio:156/110;width:100%;max-width:202px;margin:0 auto}
+.dial svg{width:100%;display:block}
+.value{position:absolute;left:0;right:0;bottom:0;text-align:center}
+#time{display:block;color:var(--lime);font-size:clamp(27px,8.8vw,48px);font-weight:690;letter-spacing:-1.5px;line-height:1.11;white-space:nowrap}
+#total{font-size:14px;color:white;letter-spacing:-.28px;margin-top:2px}
+#steps{display:flex;gap:3px;align-items:center;height:8px}
+#steps i{flex:1;background:#35524b;border-radius:2px;height:100%}
+#steps i.on{background:var(--lime)}
+.readout{font-size:13px;letter-spacing:-.22px;font-weight:600;padding:9px 0;border-top:1px solid #ffffff20}
+.readout:last-child{padding-bottom:0}
+.readout span{font:12px var(--mono);letter-spacing:-.5px;color:var(--pale)}
+.track{margin:4px 0;position:relative;display:grid;align-items:center;height:42px}
+input[type=range]{width:100%;margin:0;cursor:pointer;accent-color:var(--lime)}
+#bar{appearance:none;-webkit-appearance:none;height:42px;background:transparent}
+#bar::-webkit-slider-runnable-track{height:5px;background:linear-gradient(to right,var(--lime) var(--v),#39504b var(--v));border-radius:9px}
+#bar::-webkit-slider-thumb{appearance:none;-webkit-appearance:none;background:var(--lime);border:3px solid var(--ink);width:21px;height:21px;margin-top:-8px;border-radius:100%}
+.marks{position:absolute;inset:0 10px;pointer-events:none}
+.marks i{position:absolute;top:17px;width:2px;transform:translateX(-1px);height:8px;background:white;border-radius:2px;opacity:.86}
+nav{margin:0 0 8px}
+button{cursor:pointer;touch-action:manipulation;font:650 14px/1.2 -apple-system,BlinkMacSystemFont,system-ui,sans-serif;color:var(--paper);border:1px solid var(--line);border-radius:26px;background:var(--field);min-height:44px;flex:1;white-space:nowrap;letter-spacing:-.2px;padding:5px 3px}
+button:focus-visible,input:focus-visible{outline:2px solid var(--lime);outline-offset:2px}
+button:hover{border-color:var(--pale)}
+#play{flex:1.7;background:var(--paper);border-color:var(--paper);color:var(--ink)}
+#play:before{content:"";display:inline-block;border:6px solid transparent;border-left:9px solid currentColor;border-right:0;margin-right:7px;vertical-align:-1px}
+#play.playing:before{border:solid currentColor;border-width:0 3px;width:3px;height:11px}
+#trail{flex:1.3}
+#trail:before{content:"";display:inline-block;border:1px solid currentColor;border-radius:12px;width:7px;height:7px;margin-right:6px}
+#trail[aria-pressed=true]{color:var(--mint);background:#15332d;border-color:#316653}
+#trail[aria-pressed=true]:before{background:currentColor}
+#stops{background:var(--field);padding:4px;gap:1px;border-radius:14px}
+#stops button{border-radius:11px;border:0;background:none;color:#c3d4cd;min-height:40px}
+#stops button[aria-pressed=true]{background:var(--lime);color:var(--ink)}
+#stops button:hover:not([aria-pressed=true]){background:var(--lift)}
+footer{margin-top:22px;border-top:1px solid var(--line);padding-top:19px}
+h2{color:var(--mint);font-size:12px}
+p{font-weight:590;letter-spacing:-.52px;font-size:clamp(18px,5vw,23px);margin:9px 0 16px;line-height:1.25}
+.heading button{flex:0 auto;background:transparent;padding:0 13px;font-size:13px;min-height:38px}
+.stages{display:grid;grid-template-columns:1fr 1fr;gap:5px;overflow:hidden;border-radius:16px;position:relative}
+.stages div{position:relative;background:#050e0c}
+.stages canvas{max-height:min(44dvh,450px);height:auto}
+.stages span{font:650 12px system-ui;left:8px;bottom:8px;color:var(--mint)}
+.stages div+div span{color:var(--lime)}
+.stages.split{display:block;--split:50%}
+.split div+div{position:absolute;inset:0;clip-path:inset(0 0 0 var(--split))}
+.split div+div span{left:auto;right:8px}
+.split canvas{max-height:53dvh}
+.split:after{content:'';position:absolute;top:0;bottom:0;border-left:2px solid white;left:var(--split);pointer-events:none}
+#reveal{padding:9px 0}
+#practice{background:var(--lime);border-radius:17px;padding:17px 19px 19px;margin-top:16px;color:#101f17}
+#practice h2{color:#335122;display:flex;align-items:center;gap:7px}
+#practice p{margin:8px 0 0;font-size:clamp(17px,4.65vw,21px)}
+#legend{font-size:13px;color:var(--pale);line-height:1.5;letter-spacing:0;font-weight:450;margin:16px 0 0}
+#legend b{color:var(--mint)}#legend b+b{color:var(--lime)}
+.wide figure{display:block}.wide .stats{display:grid;grid-template-columns:1fr auto;align-items:center;padding:13px 18px;gap:6px 12px}.wide .dial{aspect-ratio:auto}.wide .dial svg,.wide .times{display:none}.wide .value{position:static;display:flex;align-items:center;gap:8px}.wide #time{font-size:25px}.wide #total{font-size:13px}.wide #steps{grid-column:1/-1}.wide .stats small{text-align:left}
+@media(max-width:359px){.stats{padding:10px;gap:8px}.readout{font-size:12px}.readout span,#clock{font-size:10px}.stats small{font-size:10px}header .row{font-size:17px}button{font-size:13px}#total{font-size:13px}.wide .stats small{letter-spacing:.5px}}
+@media(max-height:540px){#pic{max-height:75dvh}}
 [hidden]{display:none!important}
 </style>
 <main>
- <header><b>SWING ANALYSIS</b><span id="clock"></span></header>
- <figure><canvas id="pic" aria-label="Golf swing frame with visible grip marks"></canvas>
- <div class="summary"><small>Replay</small><h1 id="phase"></h1><div class="line"></div><small>Top to impact</small><strong id="time"></strong><div id="total"></div><div id="steps"></div></div></figure>
- <input id="bar" type="range" step="1" aria-label="Swing frame">
- <nav><button id="prev" aria-label="Previous frame">−1</button><button id="play">Play ¼×</button><button id="next" aria-label="Next frame">+1</button><button id="trail" aria-pressed="true">Trail</button></nav>
- <nav id="stops"></nav>
- <footer>
-  <section id="finding"><h2>Swing feedback</h2><p id="note"></p></section>
-  <div class="stages"><div><canvas id="before"></canvas><span>Setup</span></div><div><canvas id="after"></canvas><span>Impact</span></div></div>
-  <section id="practice"><h2>Next drill</h2><p id="drill"></p></section>
-  <p id="legend">Mint tracks the grip going back. Gold tracks it coming down. Gaps mark unseen frames.</p>
- </footer>
+<header><div class="row"><svg viewBox="0 0 32 32" fill="none" aria-hidden="true"><path d="M3 21C4 12 14 4 25 5M4 26C7 17 17 11 28 12" stroke="#d7fc75" stroke-linecap="round" stroke-width="3"/><circle cx="21" cy="23" r="5" fill="#f6faf2"/></svg>Swing review</div><span id="clock"></span></header>
+<figure>
+ <div class="screen"><canvas id="pic" aria-label="Golf swing replay"></canvas><span id="phase"></span></div>
+ <div class="stats"><small>Top to impact</small>
+  <div class="dial">
+   <svg viewBox="0 0 156 110" fill="none" aria-hidden="true"><path id="arc" d="M8 78 A70 70 0 0 1 148 78" stroke="#37584d" stroke-width="7" stroke-linecap="round"/><path id="meter" d="M8 78 A70 70 0 0 1 148 78" stroke="var(--lime)" stroke-width="7" stroke-linecap="round" pathLength="1"/><circle id="hand" cx="8" cy="78" r="5" fill="#ffffff"/></svg>
+   <div class="value"><strong id="time"></strong><div id="total"></div></div>
+  </div>
+  <div id="steps"></div>
+  <div class="times"><div class="readout">Top<span id="first"></span></div><div class="readout">Impact<span id="strike"></span></div></div>
+ </div>
+</figure>
+<div class="track"><input id="bar" type="range" step="1" aria-label="Swing frame"><div class="marks" aria-hidden="true"></div></div>
+<nav aria-label="Playback"><button id="prev" aria-label="Previous frame">−1</button><button id="play">Play ¼×</button><button id="next" aria-label="Next frame">+1</button><button id="trail" aria-pressed="true">Trail</button></nav>
+<nav id="stops" aria-label="Jump to a frame"></nav>
+<footer>
+ <div class="heading"><h2>Swing feedback</h2><button id="compare" aria-pressed="false">Overlay</button></div>
+ <p id="note"></p>
+ <div class="stages"><div><canvas id="before" aria-label="Setup frame"></canvas><span>Setup</span></div><div><canvas id="after" aria-label="Impact frame"></canvas><span>Impact</span></div></div>
+ <div id="reveal" hidden><input id="cut" type="range" value="50" min="0" max="100" aria-label="Reveal setup or impact"></div>
+ <section id="practice"><h2><svg width="14" height="15" viewBox="0 0 14 15" aria-hidden="true"><path d="M2 14V1L13 4.5 3 8" fill="currentColor" stroke="currentColor" stroke-linejoin="round" stroke-width="2"/></svg>Next drill</h2><p id="drill"></p></section>
+ <p id="legend"><b>Mint</b> traces the grip going back. <b>Lime</b> traces it coming down. Gaps mark frames where the grip is out of view.</p>
+</footer>
 </main>
 <script type="module">
 const data=/*SWING_DATA*/;
@@ -70,20 +114,35 @@ const seconds=i=>data.times[i], grip=new Map(data.grip.map(([i,x,y])=>[i,[x,y]])
 let frame=setup,show=true,running=false,sequence=0;
 $('bar').min=data.lo;$('bar').max=last;
 $('note').textContent=data.note;
-$('finding').hidden=!data.note;
+$('note').hidden=!data.note;
+if(!data.note)document.querySelector('.heading h2').textContent='Setup and impact';
+$('first').textContent=seconds(top).toFixed(3)+' s';
+$('strike').textContent=seconds(hit).toFixed(3)+' s';
+const stages=document.querySelector('.stages');
+$('compare').onclick=()=>{
+ const both=stages.classList.toggle('split');
+ $('compare').textContent=both?'Side by side':'Overlay';
+ $('compare').setAttribute('aria-pressed',both);
+ $('reveal').hidden=!both;
+};
+$('cut').oninput=()=>stages.style.setProperty('--split',$('cut').value+'%');
 $('practice').hidden=!data.drill;$('drill').textContent=data.drill||'';
 document.body.classList.toggle('wide',data.width/data.height>.82);
 $('time').textContent=(seconds(hit)-seconds(top)).toFixed(2)+' s';
 $('total').textContent=(hit-top)+(hit-top===1?' frame':' frames');
 const cells=Math.min(20,hit-top);
 $('steps').innerHTML='<i></i>'.repeat(cells);
-for(const [id,i,color] of [['before',setup,'#92ffda'],['after',hit,'#ffda59']]){
+for(const [id,i,color] of [['before',setup,'#7af5da'],['after',hit,'#d7fc75']]){
  const c=$(id),g=c.getContext('2d'),im=photos[i-data.lo];c.width=data.width;c.height=data.height;
  im.decode().then(()=>{
   g.drawImage(im,0,0);
   if(!grip.has(i))return;
   const w=Math.max(data.width,data.height)/138;
-  g.strokeStyle=color;g.lineWidth=w;g.beginPath();g.arc(...grip.get(i),w*7,0,2*Math.PI);g.stroke()
+  const [x,y]=grip.get(i);
+  g.shadowColor='#05110b';g.shadowBlur=w*.7;
+  g.strokeStyle=color;g.lineWidth=w*.45;g.setLineDash([w*2,w*1.2]);
+  g.beginPath();g.moveTo(0,y);g.lineTo(x-w*5,y);g.moveTo(x+w*5,y);g.lineTo(data.width,y);g.stroke();
+  g.setLineDash([]);g.lineWidth=w*.86;g.beginPath();g.arc(x,y,w*5,0,2*Math.PI);g.stroke()
  });
 }
 if(!grip.size){$('trail').hidden=true;$('legend').hidden=true}
@@ -95,13 +154,13 @@ function paint(i){
   ctx.lineWidth=width;ctx.lineCap='round';ctx.shadowColor='#001c18';ctx.shadowBlur=width;
   for(const [n,pos] of grip){
     if(n>i)break;
-    const color=n<=top?'#88ffda':'#ffda59';
+    const color=n<=top?'#7af5da':'#d7fc75';
     if(grip.has(n-1)){
       ctx.strokeStyle=color;ctx.beginPath();ctx.moveTo(...grip.get(n-1));ctx.lineTo(...pos);ctx.stroke()
     }
     if(n===top||n===i){
       ctx.beginPath();ctx.arc(...pos,width*(n===top?6:2),0,Math.PI*2);
-      if(n===top){ctx.strokeStyle='#ffda59';ctx.stroke()}else{ctx.fillStyle=color;ctx.fill()}
+      if(n===top){ctx.strokeStyle='#d7fc75';ctx.stroke()}else{ctx.fillStyle=color;ctx.fill()}
     }
   }
   ctx.shadowBlur=0;
@@ -112,17 +171,22 @@ function display(n){
   if(img.complete&&img.naturalWidth)paint(target);else img.onload=()=>paint(target);
   $('clock').textContent='F '+frame+' · '+seconds(frame).toFixed(3)+' s';
   $('phase').textContent=frame<=setup?'Setup':frame<top?'Backswing':frame===top?'Top':frame<hit?'Downswing':frame===hit?'Impact':'Finish';
-  const progress=(Math.min(hit,frame)-top)/(hit-top);
+  const progress=Math.max(0,(Math.min(hit,frame)-top)/(hit-top));
+  $('bar').style.setProperty('--v',100*(frame-data.lo)/(last-data.lo)+'%');
+  $('bar').setAttribute('aria-valuetext',$('phase').textContent+', frame '+frame);
+  $('meter').setAttribute('stroke-dasharray',progress+' 1');
+  $('hand').setAttribute('cx',78-70*Math.cos(progress*Math.PI));
+  $('hand').setAttribute('cy',78-70*Math.sin(progress*Math.PI));
   Array.from($('steps').children).forEach((cell,k)=>cell.classList.toggle('on',k<Math.round(cells*progress)));
   for(const b of $('stops').children)b.setAttribute('aria-pressed',Number(b.dataset.frame)===frame)
 }
-function stop(){sequence++;running=false;$('play').textContent='Play ¼×'}
+function stop(){sequence++;running=false;$('play').classList.remove('playing');$('play').textContent='Play ¼×'}
 function seek(n){stop();display(n)}
 function play(){
   if(running)return stop();
   if(frame===last)display(data.lo);
   const id=++sequence, t=performance.now(), origin=seconds(frame);
-  running=true;$('play').textContent='Pause';
+  running=true;$('play').classList.add('playing');$('play').textContent='Pause';
   function tick(now){
     if(id!==sequence)return;
     let n=frame;
@@ -133,6 +197,8 @@ function play(){
   requestAnimationFrame(tick)
 }
 data.stages.forEach((n,j)=>{
+  const tick=document.createElement('i');
+  tick.style.left=100*(n-data.lo)/(last-data.lo)+'%';document.querySelector('.marks').append(tick);
   const b=document.createElement('button');b.textContent=['Setup','Top','Impact','Finish'][j];
   b.dataset.frame=n;b.onclick=()=>seek(n);$('stops').append(b)
 });
