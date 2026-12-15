@@ -396,6 +396,10 @@ def cmd_grid(a):
 
 
 REF_REEL = "https://www.instagram.com/reel/Dg0NKyUooua/"  # the reference edit; its sound is "vintage vuitton" by earfzilla
+# Where the reel's 10 s sound sits in the full track, for when Instagram can't be reached (measured against the
+# reel's audio: same speed, starts 70.61 s in)
+SONG_SEARCH = ["ytsearch1:earfzilla vintage vuitton", "scsearch1:earfzilla vintage vuitton"]
+SONG_START, SONG_LEN = 70.61, 10.01
 
 
 def fetch_song(out, url=None):
@@ -424,6 +428,22 @@ def fetch_song(out, url=None):
         if "No module named yt_dlp" in (r.stderr or ""):
             print("yt-dlp isn't installed, so the song can't be pulled (`python3 -m pip install yt-dlp`)", file=sys.stderr)
             return None
+    if not url:  # Instagram blocked: take the same 10 s from the full track on YouTube or SoundCloud
+        for q in SONG_SEARCH:
+            full = base + ".full"
+            try:
+                r = subprocess.run([*ytdlp, "--no-update", "-q", "--no-playlist", "-x", "--audio-format", "m4a",
+                                    "-o", full + ".%(ext)s", q], capture_output=True, text=True, timeout=180)
+            except subprocess.TimeoutExpired:
+                continue
+            if r.returncode == 0 and os.path.exists(full + ".m4a"):
+                subprocess.run([ff or "ffmpeg", "-v", "error", "-y", "-ss", str(SONG_START), "-t", str(SONG_LEN),
+                                "-i", full + ".m4a", "-c:a", "aac", "-b:a", "192k", base + ".m4a"], check=False)
+                os.remove(full + ".m4a")
+                if os.path.exists(base + ".m4a"):
+                    print("Instagram wasn't reachable: took the same 10 s of the song from "
+                          + ("YouTube" if q.startswith("yt") else "SoundCloud"), file=sys.stderr)
+                    return base + ".m4a"
     print("couldn't pull the song off Instagram (it may want a login, or this sandbox can't reach Instagram): the "
           "video is rendered silent. Post it and pick \"vintage vuitton\" by earfzilla in Instagram's music picker, "
           "or set \"music\" to your own audio file and render again", file=sys.stderr)

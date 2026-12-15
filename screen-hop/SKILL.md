@@ -45,9 +45,9 @@ opencv-python numpy imageio-ffmpeg`, then run the script with `~/.screenhop/bin/
 
 The song: every render tries to pull the exact sound this edit is cut to, "vintage vuitton" by earfzilla, straight
 off the reference reel (saved as `song.m4a` next to the spec, reused after that). If Instagram wants a login it
-retries with Chrome's (Mac/PC only). In Claude chat and Cowork the sandbox usually can't reach Instagram, so expect
-a silent video: that's fine, it's the file they'd post anyway. Tell them up front, then point them to Instagram's
-music picker. `"music": "<reel or TikTok link>"` pulls a different sound, `"music": "file.m4a"` uses an audio file
+retries with Chrome's (Mac/PC only). If Instagram can't be reached (often in Claude chat and Cowork), it takes the
+same 10 seconds from the full track on YouTube, then SoundCloud. Only if all three fail is the video silent: then
+point them to Instagram's music picker. `"music": "<reel or TikTok link>"` pulls a different sound, `"music": "file.m4a"` uses an audio file
 they upload, `"music": "none"` renders silent.
 
 ## 1. Get the photos: ask them to upload
