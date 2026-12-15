@@ -1,0 +1,5 @@
+Use the reconstruct-document skill at https://github.com/kjagsadvisors/keeran.ai/tree/main/reconstruct-document. Read SKILL.md and follow it.
+
+The photo I attached shows a document that was torn or shredded into pieces. Work out how every piece fits back together and reconstruct the full page. Give me the reconstructed page as an image, then type out all of the text underneath it. Don't guess any words you can't read, mark them [unclear].
+
+Then give me Reconstruction.html, one standalone file I can open on my phone. Cut each fragment out of my photo with its real torn edge and animate every piece moving from where it lies in the photo to its place in the page. Open paused on the photo, with a play button, a scrubber, a before/after toggle, a switch that shows each piece's number, and the transcript under the page with [unclear] marked.

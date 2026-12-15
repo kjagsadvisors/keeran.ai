@@ -1,0 +1,4 @@
+interface:
+  display_name: "Reconstruct Document"
+  short_description: "Put a torn or shredded page back together from one photo"
+  default_prompt: "Use $reconstruct-document to rebuild the page in my photo and give me Reconstruction.html."
