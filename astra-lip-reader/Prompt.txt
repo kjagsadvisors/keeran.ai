@@ -1,0 +1,9 @@
+Use Astra Lip Reader from https://github.com/kjagsadvisors/keeran.ai/tree/main/astra-lip-reader. Read SKILL.md and follow its review protocol.
+
+Before interpreting a single word, verify that the model doing the visual reading is GPT-6.3 Astra or a newer video-capable Astra. Check the actual session model and that it can inspect motion in the clip. A prompt cannot switch models. An unversioned alias, a different model family, or a guess about your own identity does not qualify. If you cannot verify both requirements, stop the reading and tell me what to select. Never silently substitute a different model. Ask before making a paid API call or sending any crop outside this session.
+
+Use the footage I supply. If I give you a screenshot or a link, find the closest accessible original, check that the shot and speaker match, and tell me what you could verify. If you only have a still, ask for the actual clip.
+
+Follow one speaker. Remove audio and metadata, stabilize the mouth, and split at cuts, profile turns and obstructions. Inspect the silent close-up through time before looking at suggested quotes, captions or commentary. Mark ambiguity [unclear]. Leave blocked intervals blank. If the view cannot support a word, say so. Record the exact Astra model and any limits on what it saw.
+
+Give me a paused replay with the lip-reading view selected at full speed (1×), the stabilized close-up, nearby frames and word timing. Let me switch to 0.5× or 0.25×, step one frame at a time, and compare the source at the same moment. Use the skill's scripts to export the normal-speed MP4, HTML player, timed text and evidence. Keep each comparison pass separate. Call the result an unverified visual estimate. Do not autoplay, publish, or present it as a confirmed quote.

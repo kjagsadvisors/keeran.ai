@@ -1,0 +1,4 @@
+interface:
+  display_name: "Astra Lip Reader"
+  short_description: "Review silent speech with GPT-6.3 Astra or newer"
+  default_prompt: "Use $astra-lip-reader on this clip. Verify GPT-6.3 Astra or newer and video access before reading lips. Give me an unverified reading and a paused full-speed replay."

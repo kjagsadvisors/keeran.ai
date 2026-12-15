@@ -1,0 +1,165 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; media-src 'self' file:; style-src 'unsafe-inline'; script-src 'unsafe-inline'">
+<title>Visual speech review</title>
+<style>
+:root{color-scheme:dark;--teal:#73efdb;--muted:#a6b7c6;--line:#293742;--amber:#ffc57a}
+*{box-sizing:border-box}body{margin:0;background:#080d13;color:#eef4f7;font:16px/1.45 -apple-system,BlinkMacSystemFont,Segoe UI,sans-serif}
+main{max-width:1180px;margin:auto;padding:1.4rem clamp(.7rem,3vw,2.5rem) 4rem}
+header,nav,.transport,footer{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:.75rem}
+h1{margin:0;font-size:clamp(1.25rem,3vw,1.8rem);letter-spacing:-.04em}h2{font-size:1.1rem;margin:1.2rem 0 .35rem}
+small,output,.tag{font:600 .8rem ui-monospace,monospace;letter-spacing:.03em;color:var(--muted)}
+.tag{color:var(--amber)}nav{margin:1.1rem 0 .65rem}
+button,a{font:inherit;cursor:pointer;color:inherit;border-radius:8px;text-decoration:none;background:#14202b;padding:.58rem .85rem;border:1px solid var(--line)}
+button:hover,a:hover{border-color:var(--teal)}button[aria-pressed=true]{background:var(--teal);border-color:var(--teal);color:#071411;font-weight:650}
+.row{display:flex;gap:.35rem;flex-wrap:wrap}video{cursor:pointer;display:block;width:100%;aspect-ratio:16/9;background:#000;max-height:70vh}
+#scrub{display:block;margin:.7rem 0 0;accent-color:var(--teal);width:100%;height:1.2rem;cursor:pointer}
+#play{background:var(--teal);color:#071411;font-weight:700;min-width:4.4rem}
+#now{display:none}.transport{padding:.65rem 0;border-bottom:1px solid var(--line)}output{color:var(--teal)}p{margin:.35rem 0;color:var(--muted)}
+#regions{display:grid;gap:.65rem;margin:1.1rem 0 1.6rem}
+section{display:grid;grid-template-columns:10.5rem 1fr;gap:.35rem .85rem;align-items:start;background:#0d151e;border:1px solid var(--line);padding:.95rem;border-radius:10px}
+section.current{border-color:var(--teal)}section button{font:.82rem ui-monospace,monospace;color:var(--teal)}
+section div{overflow-wrap:anywhere}strong{font-size:1.18rem;display:block}details{margin-top:.65rem}summary{color:var(--teal);cursor:pointer}
+dt{color:var(--muted);font-size:.83rem}dd{margin:0 0 .6rem}footer{border-top:1px solid var(--line);padding-top:1rem;font-size:.9rem}
+@media(max-width:680px){
+#now{display:block;text-align:center;font-size:1.1rem;color:var(--teal);min-height:1.65em;margin:.4rem auto 0;overflow-wrap:anywhere}
+#scrub{margin-top:.3rem}.transport .row{width:100%}.transport .row button{flex:1 0 auto}
+section{grid-template-columns:1fr}section button{justify-self:start}button,a{padding:.55rem .7rem}nav{gap:.5rem}.transport{gap:.5rem}main{padding-top:1rem}}
+</style>
+</head>
+<body>
+<main>
+<header><h1 id="heading">Visual speech review</h1><span class="tag">UNVERIFIED · SILENT</span></header>
+<nav aria-label="Playback">
+<div class="row" aria-label="Video view"><button data-view="review" aria-pressed="true">Lip reader</button><button data-view="source" aria-pressed="false">Source</button></div>
+<div class="row" aria-label="Speed"><button data-rate=".25" aria-pressed="false">0.25×</button><button data-rate=".5" aria-pressed="false">0.5×</button><button data-rate="1" aria-pressed="true">1×</button></div>
+</nav>
+<video id="video" src="review.mp4" muted playsinline controls preload="auto" aria-label="Silent review"></video>
+<div id="now"></div>
+<input id="scrub" type="range" min="0" step="1" value="0" aria-label="Seek by frame">
+<div class="transport">
+<div class="row"><button id="play">Play</button><button id="back" aria-label="Previous frame">−1 frame</button><button id="next" aria-label="Next frame">+1 frame</button></div>
+<output id="position"></output>
+</div>
+<h2>Possible wording</h2>
+<p id="intro"></p>
+<div id="regions"></div>
+<footer><span>Times follow the silent 25 fps source.</span><div class="row">
+<a href="review.mp4" download>1× MP4</a><a href="readings.txt" download>Text</a>
+<a href="unverified.srt" download>SRT</a><a href="readings.json" download>Evidence</a></div></footer>
+</main>
+<script type="application/json" id="report">__REPORT__</script>
+<script>
+const data=JSON.parse(document.querySelector('#report').textContent);
+const {fps,count}=data.source;
+const video=document.querySelector('video'), all=sel=>[...document.querySelectorAll(sel)];
+let speed=1, view="review", pending=null, loop;
+const play=document.querySelector('#play'), scrub=document.querySelector('#scrub');
+scrub.max=count-1;
+const frame=()=>Math.min(count-1,Math.floor((pending?.time ?? video.currentTime)*fps+.0001));
+const clock=i=>String(Math.floor(i/(60*fps))).padStart(2,"0")+":"+(i/fps%60).toFixed(2).padStart(5,"0");
+const phrase=words=>words.map(w=>w.text).join(' ')||'[no clear words]';
+function add(parent,type,text){
+  const node=document.createElement(type);
+  node.textContent=text||''; parent.append(node); return node;
+}
+document.querySelector('#heading').textContent=data.control_only?"Local comparison":"Astra Lip Reader";
+document.querySelector('#intro').textContent=(data.control_only?"Auto-AVSR only. Astra is excluded from this replay. ":"")+
+  "Different sounds can look identical. Select a time to inspect it. Repeated guesses can still be wrong.";
+const rows=data.regions.map(reg=>{
+  const row=add(document.querySelector('#regions'),'section');
+  const jump=add(row,'button',clock(reg.first)+' – '+clock(reg.end));
+  jump.onclick=()=>seek(reg.first);
+  const box=add(row,'div');
+  if('reason' in reg){ add(box,'p',reg.reason); return row }
+  const {track,astra,control}=data.spans[reg.span];
+  add(box,'strong',phrase(astra?astra.words:control.pooled[0]));
+  if(astra){
+    add(box,'p',astra.note);
+    add(box,'p',astra.model+' · '+astra.mode);
+  }
+  add(box,'small',track.coverage+' / '+track.count+' direct detections');
+  if(control){
+    const details=add(box,'details');
+    add(details,'summary','Compare '+control.passes.length+' local passes');
+    const list=add(details,'dl');
+    control.passes.forEach((words,i)=>{
+      add(list,'dt',['A · original','A · mirrored','B · original','B · mirrored'][i]);
+      add(list,'dd',phrase(words));
+    });
+    control.pooled.forEach((words,i)=>{
+      add(list,'dt',(i?'B':'A')+' · pooled');
+      add(list,'dd',phrase(words));
+    });
+    add(details,'p',control.pooled[0].map(w=>w.text+' '+w.matches+'/'+control.passes.length).join(' · '));
+    add(details,'p',data.method);
+  }
+  return row;
+});
+function update(){
+  const i=frame();
+  play.textContent=video.paused?'Play':'Pause';
+  scrub.value=i;
+  scrub.setAttribute('aria-valuetext',clock(i));
+  const active=view==='review' && data.words.find(w=>w.start<=i && i<w.end);
+  document.querySelector('#now').textContent=active?active.text:'';
+  document.querySelector('#position').textContent=clock(i)+' / '+clock(count)+' · frame '+i;
+  rows.forEach((el,j)=>el.classList.toggle('current',data.regions[j].first<=i&&i<data.regions[j].end));
+}
+function setSpeed(rate){
+  speed=rate; video.defaultPlaybackRate=speed; video.playbackRate=speed;
+  all('[data-rate]').forEach(el=>el.setAttribute('aria-pressed',Number(el.dataset.rate)===speed));
+}
+function seek(i,stop=true){
+  if(stop)video.pause();
+  const time=Math.max(0,Math.min(count-1,i))/fps;
+  if(pending){pending.time=time; if(stop)pending.play=false}
+  else if(video.readyState) video.currentTime=time;
+  else pending={time,play:false};
+  update();
+}
+all('[data-view]').forEach(el=>el.onclick=()=>{
+  if(view===el.dataset.view)return;
+  pending=pending||{time:video.currentTime,play:!video.paused};
+  video.pause(); view=el.dataset.view;
+  all('[data-view]').forEach(b=>b.setAttribute('aria-pressed',b===el));
+  video.src=view+'.mp4'; video.load();
+});
+video.addEventListener('loadedmetadata',()=>{
+  const restore=pending; pending=null;
+  setSpeed(speed);
+  if(restore){
+    video.currentTime=Math.min(restore.time,video.duration);
+    if(restore.play)video.play().catch(()=>{});
+  }
+  update();
+});
+video.addEventListener('ratechange',()=>{
+  if(!pending && video.playbackRate!==speed)setSpeed(video.playbackRate);
+});
+all('[data-rate]').forEach(el=>el.onclick=()=>setSpeed(Number(el.dataset.rate)));
+document.querySelector('#next').onclick=()=>seek(frame()+1);
+document.querySelector('#back').onclick=()=>seek(frame()-1);
+for(const event of ['seeked','timeupdate','pause','ended'])video.addEventListener(event,update);
+function paint(){update(); if(!video.paused)loop=requestAnimationFrame(paint)}
+video.addEventListener('play',()=>{cancelAnimationFrame(loop);paint()});
+play.onclick=video.onclick=()=>{
+  if(pending){pending.play=!pending.play;return}
+  if(video.paused)video.play().catch(()=>{video.controls=true});
+  else video.pause();
+};
+scrub.oninput=()=>seek(Number(scrub.value),false);
+document.addEventListener('keydown',e=>{
+  if(e.target.matches('input,button,summary,a') || e.ctrlKey || e.metaKey || e.altKey)return;
+  if(e.code==='Space'){e.preventDefault();play.click()}
+  if(e.key==='ArrowLeft'||e.key==='ArrowRight'){e.preventDefault();seek(frame()+(e.key==='ArrowLeft'?-1:1))}
+});
+video.controls=false;
+update();
+</script>
+</body>
+</html>

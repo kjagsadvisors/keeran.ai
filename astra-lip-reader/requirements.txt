@@ -1,0 +1,6 @@
+# CPython 3.12. Install FFmpeg with libx264 and ffprobe separately.
+numpy>=1.26,<3
+opencv-contrib-python>=4.10,<6
+mediapipe>=0.10.20,<2
+pillow>=10.2,<14
+httpx>=0.27,<1
