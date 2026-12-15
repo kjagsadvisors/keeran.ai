@@ -79,11 +79,28 @@ photo at full size and write one line per photo:
 - **Does it look good?** Sharp, well lit (flash or golden light), a moment, not a throwaway.
 - **Right people?** The people the reel is about, faces visible, not cropped off by the square.
 - **Fits the vibe?** Same world as the rest (same trip, summer, friend group). No business, screenshots or off-trip photos.
-- **Host?** Is there a real surface facing the camera that could hold another photo (screen, lens, mirror, print)?
-  Where exactly?
+- **Host?** Where in this photo could another photo sit? Name the best spot and a backup (see "Finding a host"
+  below). Every photo has one.
 - **Palette:** warm / cool / green / night.
 
-Drop anything that fails the first three, however good its host is.
+Drop anything that fails the first three, however good its host is. Never drop a photo because it has no screen,
+lens or mirror: the person picked it, so find it a spot.
+
+### Finding a host
+
+Screens, lenses, mirrors and prints are the best hosts, not the only ones. Go down this list until something fits,
+and use every photo the person gave you:
+
+1. **Screens:** a laptop, a TV, a phone or tablet in someone's hand or on a tripod, a monitor, a car's dash screen.
+2. **Glass:** sunglasses lenses (small is fine, that's the trend), a mirror, a window, a car window, a shop window,
+   a picture frame's glass.
+3. **Prints and paper:** a T-shirt or tote print, a poster, a painting or framed photo on the wall, a menu, a book
+   or magazine page, a postcard, a sign, a billboard, a bottle label.
+4. **A photo placed in the scene:** a print lying on a table, a bed, a towel or the sand, or one held in a hand.
+   Use `"print"` so it picks up the light, and keep it flat to the surface's perspective.
+
+Pick the biggest, cleanest, most front-facing spot, then the one with a reason ("last night on the laptop next
+morning"). A photo whose only spot is small still goes in: put it near the start, where the shots are fast.
 
 ## 3. Build the chain
 
@@ -92,7 +109,8 @@ is the widest, calmest photo.
 
 For each hop, say why the previous photo would really be there: "last night's photo on the laptop at the villa next
 morning", "the rooftop session on the TV", "the lawn printed on a tee on another lawn". Order so colors carry
-across (palette sheet). Aim for ~10 photos to fill the song (fewer if it's short). Write the chain with its reasons
+across (palette sheet). Use every photo the person gave you, ~10 to fill the song. A chain of 6 from 9 photos is a 6-second reel: go back
+and find hosts for the ones you left out. Write the chain with its reasons
 and show it to the person before rendering.
 
 ## 4. Mark each host exactly

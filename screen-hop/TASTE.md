@@ -18,14 +18,15 @@ When the person corrects a pick, add the rule here (for this person, keep their 
 
 ## The hosts
 
-7. **A real surface facing the camera.** A screen, a lens, a mirror, a print. Edge-on phones, walls and street
-   signs standing in as screens look fake.
+7. **Prefer screens, lenses, mirrors and prints, but don't stop there.** Any surface facing the camera can hold a
+   photo: a poster, a framed picture, a window, a sign, a menu, a print lying on a table. Edge-on phones and bare
+   walls pretending to be screens look fake. Never leave a photo out just because it has no screen.
 8. **Where would a photo really be?** On a laptop someone's looking at, a phone on a tripod, a TV, a reflection in
    sunglasses, a mirror, a print on a T-shirt, a photo on a table. If you can't say why it's there, it's the wrong host.
 9. **Fit it exactly.** The photo fills the surface's real shape (lens outline, screen glass inside the bezel), with
    the real rim or bezel still showing and the surface's glare or fabric folds on top. Check at full size.
-10. **Keep the host whole.** The square crop must not cut the surface off. Thin hosts (narrow lenses, signs) turn
-    the photo into a strip: use them sparingly.
+10. **Keep the host whole.** The square crop must not cut the surface off. Small hosts (sunglasses lenses) are fine
+    and part of the trend; put them early, where the hops are fast.
 
 ## The cut
 
