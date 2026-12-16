@@ -190,6 +190,25 @@ screen). Authored with `shot`, `at`, `bg`, `from`; that skill's `build.py` write
 `store`: the App Store end card: `icon` (default brand.mark), `name`, `tagline`, `badge` (default `assets/badge.svg`).
 
 
+## match
+
+A shot built for match cuts (a graphic match, or shared-element transition: the thing the viewer looks at stays in the same spot across the cut): every item is placed by where its focus rect sits in the frame, and the
+camera by which rect it holds where, so the scenes either side of a cut can name the same spot and size. Cuts hard.
+Positions are fractions of the frame (`x`, `y` = centre of the focus rect, `w` = its width as a fraction of the frame width).
+
+| field | |
+|---|---|
+| `bg` | any background, or a solid `"#rrggbb"` (e.g. `"#ffffff"` to blend with an app's white canvas) |
+| `text`, `pos`, `size`, `color` | the caption (default the `vo`; `text: false` for none), `pos` `top` (default) `bottom` `center`; `scrim: "#hex"` fades that colour behind it; `textOut` (s) fades it out early |
+| `items` | `[{id, src, focus: [x, y, w, h] (fraction of the image; default all of it), x, y, w, o, keys: [{at, x, y, w, o, ease}]}]`. `chrome: "browser"` frames it in a window; `swap: {src, at, dur}` crossfades to another state of the same screen; `spot: {rect, at, dur}` dims all but that rect until `at`; `brand: true` (instead of `src`) is the mark + name lockup, `glow: true` puts a soft accent glow behind it |
+| `from: "pill"` | on an item, with `fly: [t0, t1]` and `morph: [t0, t1]`: the caption's first `[pill]` flies to the item's spot and turns into it |
+| `cam` | `[{at, on: itemId, rect: [x, y, w, h] (of that item, default its focus), x, y, w, rx, ry, ease}]`: holds that rect at (x, y) at width w, tilted rx/ry degrees around it |
+| `lines` | `[{pts: [[x, y], ...], at, dur, color, width, r}]`: connectors drawn on in world space (they move with the camera) |
+| `cursor` | `{on: itemId, keys: [{at, x, y, click, o}]}`, x/y fractions of that item's image; clicks get a click sound |
+
+Plan the shot list first (`background → focus at start → where it moves → focus at end`), give each cut's two sides the
+same `x, y, w`, and after the render put the frames either side of every cut next to each other.
+
 ## Director scenes
 
 For `"look": "director"` (see [director.md](director.md)). They work in any look, but they're built for this one.
