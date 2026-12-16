@@ -1,0 +1,4 @@
+interface:
+  display_name: "Cartoon Ad"
+  short_description: "A 30-second 3D animated story ad for any business"
+  default_prompt: "Use $cartoon-ad to make a 30-second animated story ad for my business."

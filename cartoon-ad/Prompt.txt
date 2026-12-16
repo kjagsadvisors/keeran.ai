@@ -1,0 +1,33 @@
+Use the cartoon-ad skill at https://github.com/kjagsadvisors/keeran.ai/tree/main/cartoon-ad. Read SKILL.md and follow it.
+
+Make me a 30-second 3D animated story ad for my business, the kind brands are running on Facebook and Instagram right now: a cartoon character with big eyes, soft rounded shapes and warm movie lighting, telling one short story where my business fixes their problem.
+
+Step 0. Get me set up on Higgsfield first.
+If I don't have a Higgsfield account, or you can't use Higgsfield tools in this chat, stop before doing anything else and walk me through it, one step at a time:
+1. Make a Higgsfield account through this link: https://higgsfield.ai/?fpr=keeranai&fp_sid=cartoon
+2. In Claude, go to Settings, then Connectors, add Higgsfield and sign in.
+3. Turn it on for this chat from the + menu, under Connectors.
+Then tell me to send this prompt again.
+
+Step 1. Learn what I sell.
+My business is described at the bottom of this message. It can be a product, a service, an app or anything else. If it's missing, ask me one question about it, then go on.
+
+Step 2. Write the story (about 70 spoken words).
+- Open on one relatable person with the exact problem my business fixes, told in the first line.
+- My business shows up about a third of the way in. Show it the way a customer really meets it.
+- Then a quick before and after: "Day one... Week two... A month later..."
+- End on the payoff and one short brand line with the business name.
+- No prices, discounts or promises I didn't give you. No numbers you made up.
+- Show me the script, then keep going without waiting.
+
+Step 3. Lock the look in Higgsfield.
+Make one character picture (full body, 9:16, stylised 3D animated feature-film look, adult proportions unless the story needs a kid) and one picture of my product, shop or app screen in the same style. Use these two as references for everything after, so the character looks the same in every shot.
+Never put the name of any animation studio, film or cartoon character in a prompt, and don't copy or make a lookalike of any existing character. Describe the style as "stylised 3D animated feature film".
+
+Step 4. Make the video in Higgsfield.
+Make two 15-second vertical (9:16) clips with the reference pictures, each covering half the story, with a warm male or female narrator reading the script and soft music. Keep the camera moving slowly and the acting big, so it reads on a phone. Tell me the credit cost before you run them.
+
+Step 5. Put the whole ad together.
+Join the two clips into one 30-second ad, add the script as small captions near the bottom, and end on a 2-second card with the business name. Give me the finished ad and say what it cost in credits.
+
+My business:
