@@ -1,0 +1,9 @@
+Use the hand-to-foot skill at https://github.com/kjagsadvisors/keeran.ai/tree/main/hand-to-foot. Read SKILL.md and follow it.
+
+I want my talking video edited so one of my hands is a bare foot in every frame, the viral "hand to foot" hook. Use the Higgsfield connector. If I'm not connected yet, or I don't have a Higgsfield account, stop and send me to https://higgsfield.ai/?fpr=keeranai&fp_sid=foot to make one, then help me connect it here before doing anything else.
+
+1. Ask me to upload my clip through Higgsfield's upload widget: 4 to 30 seconds, vertical, me talking to the camera and moving my hands. Also ask me for one screenshot from the clip.
+2. Look at the screenshot and tell me which hand to swap: the one that moves the most and stays in frame.
+3. Make one reference image of a bare foot that matches that hand: same skin tone, same lighting and camera angle as my clip, sole facing the camera, toes spread like an open hand. Keep anything I wear on that wrist, on the ankle.
+4. Run Genjutsu (Higgsfield's object replacement, hf_mult_replace_object) on my clip with that image at 1080p: replace that hand and forearm with the foot in every frame. Keep my face, my mouth, my voice, the background and the timing exactly the same. Tell me the credit cost before you run it.
+5. Give me the finished video. If the foot turns back into a hand anywhere, tell me where and offer to run that part again.
