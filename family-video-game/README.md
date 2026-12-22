@@ -6,7 +6,7 @@ Your family photo, turned into a Christmas fighting game. Everybody in the photo
 
 ## Set it up
 
-You need a computer and a photo of your family. No accounts, no keys, nothing to pay for.
+You need a computer and a photo of your family. The game is free and needs no keys. Setting it up with Claude Code needs a paid Claude plan (Pro is $20 a month).
 
 1. Open the Claude app on your computer and go to the **Code** tab. (Claude Code and Codex work too. The regular chat doesn't, because the game has to run on your computer.)
 2. Paste in [this prompt](Prompt.txt) and attach your family photo.
