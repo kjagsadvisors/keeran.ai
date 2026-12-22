@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="theme-color" content="#0f3b2a">
+<title>Controller</title>
+<style>
+@font-face{font-family:Lilita;src:url(vendor/lilita.woff2) format('woff2');font-display:block}
+@font-face{font-family:Nunito;src:url(vendor/nunito.woff2) format('woff2');font-weight:200 1000}
+:root{--c:#0f3b2a}*{box-sizing:border-box;margin:0;-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+html,body{height:100%;overflow:hidden;overscroll-behavior:none;touch-action:none;background:var(--c);color:#fff;font:700 17px/1.35 Nunito,system-ui,sans-serif;transition:background .3s}
+body>div{position:fixed;inset:0;padding:max(14px,env(safe-area-inset-top)) max(14px,env(safe-area-inset-right)) max(14px,env(safe-area-inset-bottom)) max(14px,env(safe-area-inset-left))}[hidden]{display:none!important}
+h1{font:400 clamp(26px,7vmin,40px)/1 Lilita;text-align:center}
+#pick{overflow:auto;touch-action:pan-y;background:#0f3b2a;display:flex;flex-direction:column;gap:16px}
+#grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(98px,1fr));gap:12px}#grid button{border:0;background:none;color:#fff;font:400 18px/1.1 Lilita;padding:0}#grid img{display:block;width:100%;aspect-ratio:1;border-radius:50%;border:5px solid #fff3;margin-bottom:6px;object-fit:cover}#grid .me img{border-color:#ffd23f}#grid .no{opacity:.3}
+.b{border:0;border-radius:18px;background:#d3121f;color:#fff;font:400 26px/1 Lilita;padding:17px 26px 19px;box-shadow:0 6px 0 #8e0a14}.b:active{transform:translateY(4px);box-shadow:0 2px 0 #8e0a14}.t{color:#fff;text-align:center;text-decoration:underline;text-underline-offset:4px;padding:10px;background:none;border:0;font:inherit}
+#foot{margin-top:auto;display:grid;gap:6px;position:sticky;bottom:0;background:#0f3b2a;padding-top:8px}
+#pad{padding:0}#top{position:absolute;top:max(10px,env(safe-area-inset-top));left:0;right:0;display:flex;justify-content:center;gap:10px;align-items:center;pointer-events:none;font:400 clamp(20px,6vmin,30px)/1 Lilita}#top img{width:42px;height:42px;border-radius:50%;border:3px solid #fff}
+#stick{position:absolute;left:0;top:0;bottom:0;width:46%}#base{position:absolute;width:150px;height:150px;border-radius:50%;background:#0003;border:4px solid #fff5;transform:translate(-50%,-50%)}#nub{position:absolute;left:50%;top:50%;width:74px;height:74px;margin:-37px;border-radius:50%;background:#fff;box-shadow:0 6px 0 #0003}
+#btns{position:absolute;right:max(10px,env(safe-area-inset-right));bottom:max(10px,env(safe-area-inset-bottom));width:min(52%,400px);aspect-ratio:1.18;max-height:86%}
+#btns button{position:absolute;border:0;border-radius:50%;aspect-ratio:1;color:#fff;font:400 clamp(13px,3.9vmin,22px)/1 Lilita;box-shadow:0 7px 0 #0005,inset 0 0 0 4px #fff4}#btns button.on{transform:translateY(5px) scale(.96);box-shadow:0 2px 0 #0005,inset 0 0 0 4px #fff}
+@media(orientation:portrait){#btns{width:62%;bottom:12%}#btns button{font-size:17px}#btns #snow{font-size:13px}}
+#hit{width:43%;right:0;bottom:2%;background:#d3121f;font-size:clamp(20px,7vmin,38px)!important}#jump{width:37%;right:45%;bottom:0;background:#1f8a4c}#snow{width:33%;right:36%;bottom:47%;background:#2f7fd6}#block{width:29%;right:2%;bottom:56%;background:#e0a11b}
+#say{display:grid;place-content:center;justify-items:center;text-align:center;gap:18px;background:#0f3b2a;font:400 30px/1.1 Lilita}#say small{font:700 17px/1.4 Nunito;max-width:30ch}
+</style>
+</head>
+<body>
+<div id="pick" hidden><h1>Who are you?</h1><div id="grid"></div><div id="foot"><button class="b" id="start">Start the fight</button><button class="t" id="selfie">Add me with a selfie</button></div></div>
+<div id="pad" hidden><div id="stick"><div id="base"><div id="nub"></div></div></div><div id="btns"><button id="jump">Jump</button><button id="hit">Hit</button><button id="snow">Snowball</button><button id="block">Block</button></div><div id="top"></div></div>
+<div id="say"></div>
+<input id="cam" type="file" accept="image/*" capture="user" hidden>
+<script type="module" src="pad.js"></script>
+</body>
+</html>

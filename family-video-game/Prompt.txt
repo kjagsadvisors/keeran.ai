@@ -1,0 +1,10 @@
+Use the family-video-game skill at https://github.com/kjagsadvisors/keeran.ai/tree/main/family-video-game. Read SKILL.md and follow it.
+
+Turn my family into a Christmas video game. The game is already built, so don't rebuild it: download it, put us in it, and start it for me.
+
+1. I've attached a photo of my family. If you don't see one, ask me for it.
+2. Look at the photo and ask me who's who, from left to right.
+3. Put everybody in the game and open it on my computer.
+4. Tell me how to connect our phones so we can all play against each other.
+
+I'm not technical, so do every step yourself. Keep the photo on my computer. Once it's running, ask me if I want to change anything.
