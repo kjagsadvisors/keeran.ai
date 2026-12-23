@@ -1,0 +1,34 @@
+{
+  "name": "",
+  "tagline": "",
+  "email": "",
+  "about": "",
+  "offer": "",
+  "topics": [],
+  "site": "https://example.com",
+  "path": "/",
+  "timezone": "America/New_York",
+  "photo": "photo.jpg",
+  "photoPosition": "50% 30%",
+  "accounts": {
+    "instagram": { "handle": "", "url": "" },
+    "tiktok": { "handle": "", "url": "" },
+    "youtube": { "handle": "", "url": "" },
+    "linkedin": { "handle": "", "url": "" },
+    "newsletter": { "handle": "", "url": "" },
+    "x": { "handle": "", "url": "" }
+  },
+  "brands": [],
+  "reels": [],
+  "theme": {
+    "bg": "#07080a",
+    "panel": "#0c0e11",
+    "ink": "#f5f6f7",
+    "soft": "#c9ccd2",
+    "mid": "#989ca4",
+    "line": "#24272c",
+    "accent": "#22c55e",
+    "accent2": "#14753a",
+    "onAccent": "#04130a"
+  }
+}

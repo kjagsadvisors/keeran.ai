@@ -1,0 +1,21 @@
+{
+  "updated": { "instagram": null, "audience": null, "tiktok": null, "youtube": null, "linkedin": null, "x": null, "newsletter": null, "reels": null },
+  "sources": { "instagram": "Instagram Insights", "audience": "Instagram Insights", "tiktok": "TikTok", "youtube": "YouTube", "linkedin": "LinkedIn", "x": "X", "newsletter": "Newsletter dashboard", "reels": "Instagram" },
+  "instagram": {
+    "followers": null, "posts": null, "views30d": null, "nonFollowerViewsPct": null, "reached30d": null, "engaged30d": null,
+    "interactions30d": null, "profileVisits30d": null, "avgReelViews": null, "avgReelLikes": null, "avgReelComments": null, "topReelViews": null
+  },
+  "audience": {
+    "menPct": null,
+    "womenPct": null,
+    "ages": { "13-17": null, "18-24": null, "25-34": null, "35-44": null, "45-54": null, "55-64": null, "65+": null },
+    "countries": [],
+    "cities": []
+  },
+  "tiktok": { "followers": null, "likes": null },
+  "youtube": { "subscribers": null, "videos": null },
+  "linkedin": { "followers": null },
+  "x": { "followers": null },
+  "newsletter": { "subscribers": null, "openRatePct": null, "newSubscribers28d": null },
+  "reels": {}
+}

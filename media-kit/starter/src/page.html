@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>{{NAME}} | Media Kit</title>
+<meta name="description" content="Media kit for {{NAME}}: audience, reach and sponsored work.">
+<meta name="theme-color" content="{{BG}}">
+<link rel="canonical" href="{{URL}}">
+<meta property="og:title" content="{{NAME}} | Media Kit">
+<meta property="og:description" content="Audience, reach and sponsored work.">
+<meta property="og:url" content="{{URL}}">
+<meta property="og:image" content="{{SITE}}{{PHOTO}}">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="preload" as="font" type="font/woff2" href="/kit/fonts/Geist-Black.woff2" crossorigin>
+<style>{{THEME}}</style>
+<link rel="stylesheet" href="{{CSS}}">
+</head>
+<body>
+{{ICONS}}
+<main>
+  <section class="hero">
+    <div class="shot"><img src="{{PHOTO}}" alt="{{NAME}}" fetchpriority="high"></div>
+    <div class="intro">
+      <p class="m tag">Media kit</p>
+      <h1>{{NAME_LINES}}</h1>
+      <p class="line">{{TAGLINE}}</p>
+      <div id="totals"></div>
+    </div>
+  </section>
+  <section class="block">
+    <h2>About</h2>
+    <div>
+      <p class="bio">{{ABOUT}}</p>
+      <ul class="topics m">{{TOPICS}}</ul>
+      <p class="bio offer">{{OFFER}}</p>
+      <a class="btn" href="{{MAIL}}">Work with me <i>→</i></a>
+      <div class="pair">
+        <a class="btn alt" href="/api/mediakit-pdf" download>Save as PDF <svg class="i" aria-hidden="true"><use href="#i-down"/></svg></a>
+        <button class="btn alt" type="button" id="share">Share link <i>↗</i></button>
+      </div>
+    </div>
+  </section>
+  <div id="kit"></div>
+</main>
+<footer class="foot m">{{NAME}}</footer>
+<div class="bar"><a class="btn" href="{{MAIL}}">Work with me <i>→</i></a></div>
+<script type="application/json" id="profile">{{PROFILE}}</script>
+<script type="application/json" id="metrics">{{METRICS}}</script>
+<script src="{{JS}}" defer></script>
+</body>
+</html>

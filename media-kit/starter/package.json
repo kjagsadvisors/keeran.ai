@@ -1,0 +1,16 @@
+{
+  "name": "media-kit",
+  "private": true,
+  "type": "module",
+  "engines": { "node": ">=22.2" },
+  "scripts": {
+    "build": "node build.mjs",
+    "dev": "node dev.mjs",
+    "test": "node test.mjs"
+  },
+  "dependencies": {
+    "@pdf-lib/fontkit": "^1.1.1",
+    "@vercel/blob": "^3.0.1",
+    "pdf-lib": "^1.17.1"
+  }
+}

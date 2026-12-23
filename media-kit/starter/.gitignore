@@ -1,0 +1,7 @@
+node_modules
+public
+.dev
+.env*
+.vercel
+*.key
+UPDATE-PROMPT.md
