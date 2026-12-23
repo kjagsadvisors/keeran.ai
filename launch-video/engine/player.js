@@ -399,11 +399,12 @@
     else if (k === "night") glow.style.background = `radial-gradient(ellipse 60% 55% at 50% 58%, ${hexA(a, 0.2)}, transparent 72%)`;
     else if (k === "wash") { bg.style.background = `linear-gradient(to bottom, ${shade(a, 0.55)} 0%, ${shade(a, 0.82)} 55%, #ffffff 100%)`; glow.style.display = "none"; }
     else if (k === "accent") { bg.style.background = a; glow.style.display = "none"; }   // solid brand colour
+    else if (k.startsWith("#")) { bg.style.background = k; glow.style.display = "none"; }   // any solid colour
     else if (k === "surface") { bg.style.background = theme.surface || theme.paper; glow.style.display = "none"; }   // a style's panel grey (style-study)
     else glow.style.display = "none";
     return glow;
   }
-  const isLight = (k) => (k || "dark").startsWith("light") || k === "dots" || k === "wash" || (k === "surface" && luma(theme.surface || theme.paper) > 0.5);
+  const isLight = (k) => (k || "dark").startsWith("light") || k === "dots" || k === "wash" || (k === "surface" && luma(theme.surface || theme.paper) > 0.5) || (String(k).startsWith("#") && luma(k) > 0.5);
   const luma = (hex) => { const n = parseInt(String(hex).replace("#", ""), 16); return (0.2126 * ((n >> 16) & 255) + 0.7152 * ((n >> 8) & 255) + 0.0722 * (n & 255)) / 255; };
 
   // ---------- scene builders ----------
@@ -2782,6 +2783,148 @@
   // watch: a video page in a browser on a wallpaper. The camera pushes in under the player and the line types into
   // the comment field as it's said; a file card pops in beside it.
   // fields: src (the video), title, channel, subs, line (typed), doc {title, sub} (the card that pops), wall, items [srcs] (sidebar thumbs), url
+  // ---------- match: a shot built for match cuts ----------
+  // Items are placed by where their focus rect sits in the frame, and the camera by which rect it holds where and how
+  // wide, so the scenes on either side of a cut can name the same spot and size. Fields: reference/plan.md#match
+  B.match = (ctx) => {
+    const sc = ctx.sc, light = isLight(sc.bg);
+    const tilt = el("div", "layer", ctx.root);   // the 3D tilt turns around the camera's screen point; nothing is CSS-scaled, so images stay crisp
+    const NS = "http://www.w3.org/2000/svg", svg = document.createElementNS(NS, "svg");
+    Object.assign(svg.style, { position: "absolute", left: 0, top: 0, overflow: "visible" }); svg.setAttribute("width", W); svg.setAttribute("height", H);
+    tilt.appendChild(svg);
+    const lines = (sc.lines || []).map((ln) => {
+      const p = document.createElementNS(NS, "path");
+      for (const [k, v] of Object.entries({ fill: "none", stroke: ln.color || "#c7c7cc", "stroke-linecap": "round", "stroke-linejoin": "round", pathLength: 1, "stroke-dasharray": "1 1" })) p.setAttribute(k, v);
+      svg.appendChild(p); return { ln, p };
+    });
+    const items = (sc.items || []).map((it) => {
+      const o = { it, keys: [{ at: 0, x: it.x ?? 0.5, y: it.y ?? 0.5, w: it.w ?? 0.3, o: it.o ?? 1 }, ...(it.keys || [])] };
+      o.px = (r) => o.mw ? [r[0] * o.mw, o.barH + r[1] * o.mh, r[2] * o.mw, r[3] * o.mh] : [r[0] * o.nw, r[1] * o.nh, r[2] * o.nw, r[3] * o.nh];   // item fractions -> box px
+      if (it.glow) { o.glow = el("div", "abs", tilt); o.glow.style.background = `radial-gradient(closest-side, ${hexA(theme.accent, 0.32)}, transparent)`; }
+      const box = o.box = el("div", "abs", tilt);
+      if (it.brand) {   // the brand lockup: mark + name, laid out at 100px and scaled by font size
+        Object.assign(box.style, { display: "flex", alignItems: "center", gap: "0.28em", fontSize: "100px", fontWeight: 600, letterSpacing: "-0.04em", whiteSpace: "nowrap", color: light ? theme.ink : "#fff" });
+        if (brand.mark) { const m = el("img", "", box); m.src = url(brand.mark); Object.assign(m.style, { height: "1em", width: "1em", objectFit: "contain" }); }   // fixed size: it may not be decoded when measured
+        el("span", "", box, esc(brand.name));
+        o.nw = box.offsetWidth; o.nh = box.offsetHeight; o.font = true;
+        o.focus = o.px(it.focus || [0, 0, 1, 1]);
+        return o;
+      }
+      const m = media(it.src), barH = it.chrome === "browser" ? m.w * 0.026 : 0;
+      o.nw = m.w; o.nh = m.h + barH; o.barH = barH; o.mw = m.w; o.mh = m.h;
+      if (barH) {
+        Object.assign(box.style, { background: "#fff", overflow: "hidden", borderRadius: "1em", boxShadow: `0 0 0 1px rgba(0,0,0,.07), 0 ${30 * S}px ${90 * S}px rgba(0,0,0,.35)` });
+        const bar = el("div", "abs", box); Object.assign(bar.style, { width: "100%", height: (barH / o.nh) * 100 + "%", borderBottom: "1px solid rgba(0,0,0,.06)" });
+        [0, 1, 2].forEach((i) => { const d = el("div", "abs", bar); Object.assign(d.style, { width: "0.75em", height: "0.75em", borderRadius: "50%", background: "#d9d9dc", left: 1.3 + i * 1.15 + "em", top: "50%", marginTop: "-0.375em" }); });
+        o.font = true;
+      }
+      const layer = (src) => { const im = media(src).make(box); Object.assign(im.style, { position: "absolute", left: 0, top: (barH / o.nh) * 100 + "%", width: "100%", height: (m.h / o.nh) * 100 + "%" }); return im; };
+      layer(it.src);
+      if (it.swap) o.swap = layer(it.swap.src);   // crossfades to another state of the same screen
+      if (it.spot) {   // spot {rect, at, dur}: everything but that rect starts dimmed, and lifts from `at`
+        const r = it.spot.rect, sp = o.spot = el("div", "abs", box); o.font = true; box.style.overflow = "hidden";
+        Object.assign(sp.style, { left: r[0] * 100 + "%", top: ((barH + r[1] * m.h) / o.nh) * 100 + "%", width: r[2] * 100 + "%", height: ((r[3] * m.h) / o.nh) * 100 + "%",
+          borderRadius: (it.spot.radius ?? 1.1) + "em", boxShadow: `0 0 0 ${4 * W}px ${hexA(theme.dark, 0.9)}` });
+      }
+      o.focus = o.px(it.focus || [0, 0, 1, 1]);
+      return o;
+    });
+    const byId = (id) => items.find((o) => o.it.id === id) || items[0];
+    const place = (o, t) => {   // the item's box in world px (world = the frame at camera rest)
+      const v = keyAt(o.keys, t, ["x", "y", "w", "o"]), f = o.focus, k = (v.w * W) / f[2];
+      return { k, o: v.o, x: v.x * W - (f[0] + f[2] / 2) * k, y: v.y * H - (f[1] + f[3] / 2) * k };
+    };
+    const camKeys = (sc.cam || []).map((c) => {
+      const o = byId(c.on), p = place(o, c.at || 0), r = c.rect ? o.px(c.rect) : o.focus;
+      const w = r[2] * p.k;
+      return { at: c.at || 0, ease: c.ease, cx: (c.x ?? 0.5) * W, cy: (c.y ?? 0.5) * H, px: p.x + (r[0] + r[2] / 2) * p.k, py: p.y + (r[1] + r[3] / 2) * p.k, ls: Math.log(((c.w ?? 0.3) * W) / w), rx: c.rx || 0, ry: c.ry || 0 };
+    });
+    const camAt = (t) => camKeys.length ? keyAt(camKeys, t, ["cx", "cy", "px", "py", "ls", "rx", "ry"]) : { cx: W / 2, cy: H / 2, px: W / 2, py: H / 2, ls: 0, rx: 0, ry: 0 };
+    const roundPath = (P, r) => {
+      let d = `M${P[0][0].toFixed(1)},${P[0][1].toFixed(1)}`;
+      for (let i = 1; i < P.length - 1; i++) {
+        const [a, b, c] = [P[i - 1], P[i], P[i + 1]], l1 = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, l2 = Math.hypot(c[0] - b[0], c[1] - b[1]) || 1, rr = Math.min(r, l1 / 2, l2 / 2);
+        d += ` L${(b[0] + ((a[0] - b[0]) * rr) / l1).toFixed(1)},${(b[1] + ((a[1] - b[1]) * rr) / l1).toFixed(1)} Q${b[0].toFixed(1)},${b[1].toFixed(1)} ${(b[0] + ((c[0] - b[0]) * rr) / l2).toFixed(1)},${(b[1] + ((c[1] - b[1]) * rr) / l2).toFixed(1)}`;
+      }
+      const e = P[P.length - 1]; return d + ` L${e[0].toFixed(1)},${e[1].toFixed(1)}`;
+    };
+    // caption: the line as it's said, fixed on screen above the shot
+    let tb = null, times = [], scrim = null;
+    if (sc.text !== false && (sc.text ?? sc.vo)) {
+      const pos = sc.pos || "top";
+      const region = pos === "top" ? { x: W * 0.07, y: H * 0.07, w: W * 0.86, h: H * 0.2 } : pos === "bottom" ? { x: W * 0.07, y: H * 0.73, w: W * 0.86, h: H * 0.2 } : { x: W * 0.07, y: 0, w: W * 0.86, h: H };
+      if (sc.scrim) scrim = el("div", "abs", ctx.root);
+      tb = TextBlock(ctx.root, sc.text ?? sc.vo, { size: sc.size || "m", color: sc.color || (light ? theme.ink : sc.bg === "accent" ? "#fff" : theme.paper), align: "center", vpos: pos, region, weight: sc.weight });
+      if (sc.bg === "accent") { tb.root.style.setProperty("--pill-bg", "#fff"); tb.root.style.setProperty("--pill-fg", theme.accent); }   // a green pill on green would vanish
+      times = ctx.times(tb.toks.map((t) => t.text));
+      if (scrim) { const y0 = pos === "top" ? 0 : tb.top - 60 * S, y1 = pos === "top" ? tb.top + tb.height + 60 * S : H;
+        Object.assign(scrim.style, { width: W + "px", height: y1 - y0 + "px", transform: `translateY(${y0}px)`, background: `linear-gradient(${pos === "top" ? "to bottom" : "to top"}, ${sc.scrim} 55%, ${hexA(sc.scrim, 0)})` }); }
+    }
+    // from: "pill" — the caption's pill flies to the item's spot (fly [t0, t1]) and turns into it (morph [t0, t1])
+    const pillItem = items.find((o) => o.it.from === "pill"), gr = tb && tb.pills[0];
+    let clone = null, pill0 = null;
+    if (pillItem && gr) {
+      const [f0] = pillItem.it.fly || [0.5, 1];
+      tb.update(f0, times, 0);
+      const m = /translate\(([-\d.]+)px,\s*([-\d.]+)px\)/.exec(gr.bg.style.transform);
+      if (!m) throw new Error("match: cannot read the caption pill position " + gr.bg.style.transform);
+      pill0 = { x: +m[1], y: +m[2], w: parseFloat(gr.bg.style.width), h: parseFloat(gr.bg.style.height) };
+      clone = el("div", "abs pill", ctx.root);
+      Object.assign(clone.style, { display: "flex", alignItems: "center", justifyContent: "center", fontSize: tb.fs * 0.9 + "px", fontWeight: 600, color: "var(--pill-fg, #fff)", letterSpacing: "-0.03em", whiteSpace: "nowrap" });
+      clone.textContent = gr.toks.map((t) => t.text).join(" ");
+    }
+    let cur = null;
+    const curKeys = sc.cursor ? (sc.cursor.keys || []) : [];
+    if (sc.cursor) {
+      cur = el("div", "cursor", tilt);
+      cur.innerHTML = `<svg width="${34 * S}" height="${44 * S}" viewBox="0 0 20 26"><path d="M1.5 1.5 L1.5 20.5 L6.4 16 L9.6 23.6 L13 22.1 L9.9 14.7 L16.6 14.7 Z" fill="#0b0b0c" stroke="#fff" stroke-width="1.6" stroke-linejoin="round"/></svg>`;
+    }
+    return {
+      update(lt, dur, exitK) {
+        const c = camAt(lt), s = Math.exp(c.ls);
+        const map = (x, y) => [c.cx + s * (x - c.px), c.cy + s * (y - c.py)];
+        tilt.style.transformOrigin = `${c.cx.toFixed(1)}px ${c.cy.toFixed(1)}px`;
+        tilt.style.transform = c.rx || c.ry ? `perspective(${2200 * S}px) rotateX(${c.rx.toFixed(3)}deg) rotateY(${c.ry.toFixed(3)}deg)` : "";
+        for (const { ln, p } of lines) {
+          p.setAttribute("d", roundPath(ln.pts.map(([x, y]) => map(x * W, y * H)), (ln.r ?? 16) * S * s));
+          p.setAttribute("stroke-width", ((ln.width ?? 3) * S * s).toFixed(2));
+          p.setAttribute("stroke-dashoffset", (1 - E.out3(prog(lt, ln.at || 0, ln.dur ?? 0.5))).toFixed(4));
+        }
+        for (const o of items) {
+          const p = place(o, lt), [x, y] = map(p.x, p.y), w = o.nw * p.k * s, h = o.nh * p.k * s;
+          let op = p.o;
+          if (o === pillItem) { const [m0, m1] = pillItem.it.morph || [1, 1.4]; op *= E.inout3(prog(lt, m0 + 0.2 * (m1 - m0), 0.6 * (m1 - m0))); }   // the card fades in over the morphing pill
+          Object.assign(o.box.style, { transform: `translate(${x.toFixed(2)}px,${y.toFixed(2)}px)`, width: w.toFixed(2) + "px", height: h.toFixed(2) + "px", opacity: op.toFixed(3) });
+          if (o.font) o.box.style.fontSize = (o.it.brand ? (100 * w) / o.nw : w / 100).toFixed(3) + "px";
+          if (o.spot) o.spot.style.opacity = (1 - E.inout3(prog(lt, o.it.spot.at, o.it.spot.dur ?? 0.8))).toFixed(3);
+          if (o.swap) o.swap.style.opacity = E.inout3(prog(lt, o.it.swap.at, o.it.swap.dur ?? 0.2)).toFixed(3);
+          if (o.glow) { const g = w * 1.9; Object.assign(o.glow.style, { width: g + "px", height: g + "px", transform: `translate(${(x + w / 2 - g / 2).toFixed(1)}px,${(y + h / 2 - g / 2).toFixed(1)}px)`, opacity: (op * E.out3(prog(lt, o.it.glowAt ?? 0.3, 0.8))).toFixed(3) }); }
+        }
+        if (cur) {
+          const o = byId(sc.cursor.on), p = place(o, lt), v = keyAt(curKeys, lt, ["x", "y"]), f = o.px([v.x, v.y, 0, 0]);
+          const [x, y] = map(p.x + f[0] * p.k, p.y + f[1] * p.k);
+          const press = curKeys.filter((k) => k.click).reduce((a, k) => Math.max(a, 1 - Math.abs(lt - k.at) / 0.12), 0);
+          cur.style.transform = `translate(${x.toFixed(1)}px,${y.toFixed(1)}px) scale(${(1 - 0.14 * clamp(press)).toFixed(3)})`;
+          cur.style.opacity = (clamp(prog(lt, curKeys.length ? curKeys[0].at - 0.15 : 0, 0.2)) * (keyAt(curKeys, lt, ["o"]).o ?? 1)).toFixed(3);
+        }
+        if (tb) tb.update(lt, times, Math.max(exitK, sc.textOut != null ? E.out3(prog(lt, sc.textOut, 0.3)) : 0));   // textOut: fade the caption before the shot covers it
+        if (clone) {
+          const [f0, f1] = pillItem.it.fly || [0.5, 1], [m0, m1] = pillItem.it.morph || [1, 1.4];
+          const away = lt >= f0;
+          gr.bg.style.visibility = away ? "hidden" : ""; gr.toks.forEach((t) => (t.e.style.visibility = away ? "hidden" : ""));
+          const kf = E.inout3(prog(lt, f0, f1 - f0)), km = E.inout3(prog(lt, m0, m1 - m0));
+          const p = place(pillItem, lt), f = pillItem.focus, tx = c.cx + s * (p.x + (f[0] + f[2] / 2) * p.k - c.px), ty = c.cy + s * (p.y + (f[1] + f[3] / 2) * p.k - c.py);
+          const tw = f[2] * p.k * s, th = f[3] * p.k * s;
+          const w = lerp(pill0.w, tw, km), h = lerp(pill0.h, th, km);
+          const cx = lerp(pill0.x + pill0.w / 2, tx, kf), cy = lerp(pill0.y + pill0.h / 2, ty, kf);
+          Object.assign(clone.style, { width: w + "px", height: h + "px", transform: `translate(${(cx - w / 2).toFixed(2)}px,${(cy - h / 2).toFixed(2)}px)`,
+            opacity: away ? (1 - E.inout3(prog(lt, m0 + 0.3 * (m1 - m0), 0.6 * (m1 - m0)))).toFixed(3) : 0, borderRadius: lerp(pill0.h * 0.16, th * 0.2, km) + "px", color: `rgba(255,255,255,${clamp(1 - km * 2.5).toFixed(3)})` });
+        }
+      },
+      cues: () => [...(tb ? tb.cues(times) : []), ...curKeys.filter((k) => k.click).map((k) => ({ t: k.at, name: "click", gain: 0.7 }))],
+    };
+  };
+
   B.watch = (ctx) => {
     const sc = ctx.sc, d = ctx.dur, vi = voIndex(sc, ctx), vids = [];
     const wall = wallpaper(ctx.root, sc.wall || "dunes", ctx);
@@ -2923,7 +3066,7 @@
       for (const o of [...(sc.props || []), ...(sc.windows || [])]) if (o.src) srcs.add(o.src);
       for (const x of [...(sc.collage || []), ...(sc.type === "watch" ? (sc.items || []).filter((x) => typeof x === "string") : [])]) srcs.add(x);
       if (sc.attach && sc.attach.src) srcs.add(sc.attach.src); if (sc.logo) srcs.add(sc.logo);
-      if (sc.wall && /\.(png|jpe?g|webp|mp4|mov|webm)$/i.test(sc.wall)) srcs.add(sc.wall); for (const it of sc.items || []) if (it.src) srcs.add(it.src); }
+      if (sc.wall && /\.(png|jpe?g|webp|mp4|mov|webm)$/i.test(sc.wall)) srcs.add(sc.wall); for (const it of sc.items || []) { if (it.src) srcs.add(it.src); if (it.swap && it.swap.src) srcs.add(it.swap.src); } }
     await Promise.all([...srcs].map(preload));
     const TL = data.timeline && data.timeline.scenes && data.timeline.scenes.length === P.scenes.length ? data.timeline : estimate(P);
     if (data.timeline && TL !== data.timeline) console.warn("timeline does not match the plan's scenes; using an estimate");
@@ -2975,7 +3118,7 @@
   const OUT = { blur: 0.24, zoom: 0.3, slide: 0.3, fade: 0.3, cut: 0, whip: 0, dive: 0 };
   const DIVE = 0.34, FROM = 0.85;
   const WHIP = 0.2;   // a whip pan: the outgoing shot smears off left over its last 0.2 s, the next smears in over its first
-  const outOf = (s) => s.sc.out || (s.sc.portal ? "dive" : P.look === "director" ? "whip" : P.look === "clean" || ["ui", "cards", "terminal", "claude", "clip", "iphone"].includes(s.sc.type) ? "cut" : (theme.motion && theme.motion.out) || "blur");
+  const outOf = (s) => s.sc.out || (s.sc.portal ? "dive" : P.look === "director" ? "whip" : P.look === "clean" || ["ui", "cards", "terminal", "claude", "clip", "iphone", "match"].includes(s.sc.type) ? "cut" : (theme.motion && theme.motion.out) || "blur");
   let grainEl = null;
   window.__seek = async (t) => {
     const pend = [];
